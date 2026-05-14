@@ -5,6 +5,7 @@ import CandidateSelector from './components/CandidateSelector';
 import LiveRLOptimizer from './components/LiveRLOptimizer';
 import ECommerceStorefront from './components/ECommerceStorefront';
 import MetricsComparison from './components/MetricsComparison';
+import ChaosEngineering from './components/ChaosEngineering';
 import useStore from './store/useStore';
 
 const STAGE_TITLES = [
@@ -13,6 +14,7 @@ const STAGE_TITLES = [
   'RL Optimization',
   'E-Commerce Test',
   'Validate Results',
+  'Chaos Engineering'
 ];
 
 function PipelineStepper({ stage, stageCompleted }) {
@@ -59,6 +61,7 @@ function App() {
       case 2: return <LiveRLOptimizer />;
       case 3: return <ECommerceStorefront />;
       case 4: return <MetricsComparison />;
+      case 5: return <ChaosEngineering />;
       default: return <ConstraintPanel />;
     }
   };

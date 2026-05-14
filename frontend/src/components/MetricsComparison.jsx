@@ -32,6 +32,7 @@ export default function MetricsComparison() {
   const comparisonResult = useStore((s) => s.comparisonResult);
   const computeComparison = useStore((s) => s.computeComparison);
   const goToStage = useStore((s) => s.goToStage);
+  const advanceStage = useStore((s) => s.advanceStage);
   const candidates = useStore((s) => s.candidates);
   const selectedCandidateIdx = useStore((s) => s.selectedCandidateIdx);
 
@@ -391,6 +392,17 @@ ${READINESS_CHECKS.map(c => `  <div class="check-item">
           </div>
         </div>
       )}
+
+      {/* Proceed to Next Stage */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 32, paddingBottom: 32 }}>
+        <button 
+          className="btn btn-primary" 
+          style={{ padding: '16px 32px', fontSize: '1.1rem', background: '#10b981', borderColor: '#10b981' }} 
+          onClick={advanceStage}
+        >
+          Proceed to Chaos Engineering Phase →
+        </button>
+      </div>
     </div>
   );
 }

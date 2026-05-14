@@ -10,8 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "cytoscape": "^3.33.3",
     "dagre": "^0.8.5",
     "react": "^19.2.6",
+    "react-cytoscapejs": "^2.0.0",
     "react-dom": "^19.2.6",
     "reactflow": "^11.11.4",
     "recharts": "^3.8.1",

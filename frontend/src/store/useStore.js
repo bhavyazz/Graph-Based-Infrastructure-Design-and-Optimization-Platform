@@ -11,15 +11,15 @@ const _resetComparison = () => ({
 });
 
 const useStore = create((set, get) => ({
-  // ── Pipeline Stage (0-4) ────────────────────────────────────────────────────
+  // ── Pipeline Stage (0-7) ────────────────────────────────────────────────────
   stage: 0,
-  stageCompleted: [false, false, false, false, false],
+  stageCompleted: [false, false, false, false, false, false, false, false],
 
   setStage: (n) => set({ stage: n }),
   advanceStage: () => set((s) => {
     const completed = [...s.stageCompleted];
     completed[s.stage] = true;
-    return { stage: Math.min(s.stage + 1, 4), stageCompleted: completed };
+    return { stage: Math.min(s.stage + 1, 5), stageCompleted: completed };
   }),
   goToStage: (n) => {
     // Reset all stages AFTER the target stage
@@ -28,7 +28,7 @@ const useStore = create((set, get) => ({
     else if (n <= 3) Object.assign(resets, _resetTest(), _resetComparison());
     else if (n <= 4) Object.assign(resets, _resetComparison());
     const completed = [...get().stageCompleted];
-    for (let i = n; i < 5; i++) completed[i] = false;
+    for (let i = n; i < 6; i++) completed[i] = false;
     set({ stage: n, stageCompleted: completed, ...resets });
   },
 
@@ -514,6 +514,269 @@ const useStore = create((set, get) => ({
 
   loading: false,
   setLoading: (v) => set({ loading: v }),
+
+  // ── Chaos Engineering State ─────────────────────────────────────────────────
+  chaosState: {
+    activeEvent: null,
+    currentGraph: null,
+    metrics: { latency: 45, throughput: 12000, errorRate: 0.01, users: 48000, history: [] },
+    events: [],
+  },
+  
+  injectChaosEvent: (eventName) => {
+    // Generate a copy of the best architecture to modify
+    const { rlStatus, candidates, selectedCandidateIdx } = get();
+    let baseGraph = rlStatus?.pareto_front?.[0]?.graph_json || candidates[selectedCandidateIdx ?? 0] || _buildCandidates()[1];
+    
+    // Ensure we have a deep copy
+    let graph = JSON.parse(JSON.stringify(baseGraph));
+    let { metrics, events } = get().chaosState;
+    let newHistory = [...metrics.history];
+    let time = 0;
+    
+    const initHistory = Array.from({ length: 20 }, (_, i) => ({
+      time: -20 + i,
+      latency: 40 + Math.random() * 10,
+      throughput: 11000 + Math.random() * 2000,
+    }));
+    
+    if (newHistory.length === 0) newHistory = initHistory;
+
+    set({ chaosState: { activeEvent: eventName, currentGraph: graph, metrics: { ...metrics, history: newHistory }, events } });
+
+    // Simulation loop
+    let step = 0;
+    const maxSteps = eventName === 'BLACK_FRIDAY' ? 40 : 25;
+    
+    const interval = setInterval(() => {
+      step++;
+      time += 2;
+      
+      let lat = metrics.latency;
+      let tpt = metrics.throughput;
+      let err = metrics.errorRate;
+      let curEvents = [...get().chaosState.events];
+      
+      // Phase 1: Failure occurs
+      if (step === 2) {
+        if (eventName === 'KILL_DB') {
+          const dbNode = graph.nodes.find(n => n.component_type === 'postgresql');
+          if (dbNode) dbNode.status = 'failed';
+          
+          lat += 400;
+          err += 35;
+          tpt -= 8000;
+          
+          curEvents.push({
+            type: 'failure', time, badge: 'CRITICAL',
+            message: 'Primary PostgreSQL instance crashed. Connection pool saturated.',
+          });
+        } else if (eventName === 'TRAFFIC_SPIKE') {
+          graph.nodes.filter(n => n.component_type === 'api_gateway' || n.component_type === 'load_balancer').forEach(n => n.status = 'overloaded');
+          
+          tpt += 25000;
+          lat += 200;
+          err += 5;
+          
+          curEvents.push({
+            type: 'warning', time, badge: 'OVERLOAD',
+            message: 'Massive traffic surge detected. Ingress overloaded.',
+          });
+        } else if (eventName === 'REDIS_FAILURE') {
+          const rdNode = graph.nodes.find(n => n.component_type === 'redis_cache');
+          if (rdNode) rdNode.status = 'failed';
+          
+          lat += 150;
+          err += 2;
+          
+          curEvents.push({
+            type: 'failure', time, badge: 'ERROR',
+            message: 'Redis cache cluster partitioned. Cache stampede in progress.',
+          });
+        } else if (eventName === 'BACKEND_FAILURE') {
+          const svcNode = graph.nodes.find(n => n.component_type === 'backend_service' || n.component_type === 'service_replica');
+          if (svcNode) svcNode.status = 'failed';
+          
+          lat += 80;
+          err += 10;
+          tpt -= 3000;
+          
+          curEvents.push({
+            type: 'failure', time, badge: 'ERROR',
+            message: `Service replica ${svcNode?.label || ''} terminated unexpectedly.`,
+          });
+        } else if (eventName === 'NETWORK_LATENCY') {
+          graph.edges.forEach(e => e.status = 'overloaded');
+          lat += 250;
+          err += 1;
+          curEvents.push({
+            type: 'warning', time, badge: 'NETWORK',
+            message: 'Inter-AZ network latency degraded.',
+          });
+        } else if (eventName === 'BLACK_FRIDAY') {
+          tpt += 40000;
+          lat += 500;
+          err += 15;
+          graph.nodes.forEach(n => {
+            if (Math.random() > 0.7) n.status = 'overloaded';
+            if (Math.random() > 0.95) n.status = 'failed';
+          });
+          curEvents.push({
+            type: 'failure', time, badge: 'CATASTROPHE',
+            message: 'Black Friday surge has triggered cascading system failures.',
+          });
+        }
+      }
+      
+      // Phase 2: RL Adapts (Self-Healing)
+      if (step === 8) {
+        if (eventName === 'KILL_DB') {
+          // Add read replica or promote
+          const newDb = { id: 'pg-replica-promoted', label: 'PG Promoted', component_type: 'postgresql', status: 'healthy', isNew: true };
+          graph.nodes.push(newDb);
+          
+          // Re-route edges
+          graph.edges.forEach(e => {
+            if (e.target === graph.nodes.find(n => n.status === 'failed')?.id) {
+              e.target = 'pg-replica-promoted';
+              e.isRerouted = true;
+            }
+          });
+          
+          curEvents.push({
+            type: 'info', time, badge: 'RL ACTION',
+            message: 'DB failure detected.',
+            action: 'Promote Read Replica & Reroute Traffic',
+            impact: 'Restore DB availability, expect latency drop in 10s.',
+          });
+        } else if (eventName === 'TRAFFIC_SPIKE' || eventName === 'BLACK_FRIDAY') {
+          const lbId = graph.nodes.find(n => n.component_type === 'load_balancer')?.id;
+          const pgId = graph.nodes.find(n => n.component_type === 'postgresql')?.id;
+          
+          const newReplica1 = { id: 'auto-rep-1', label: 'Auto Svc (R3)', component_type: 'service_replica', status: 'healthy', isNew: true };
+          const newReplica2 = { id: 'auto-rep-2', label: 'Auto Svc (R4)', component_type: 'service_replica', status: 'healthy', isNew: true };
+          
+          graph.nodes.push(newReplica1, newReplica2);
+          if (lbId) {
+             graph.edges.push({ source: lbId, target: 'auto-rep-1', edge_type: 'sync_http', isRerouted: true });
+             graph.edges.push({ source: lbId, target: 'auto-rep-2', edge_type: 'sync_http', isRerouted: true });
+          }
+          if (pgId) {
+             graph.edges.push({ source: 'auto-rep-1', target: pgId, edge_type: 'sync_http', isRerouted: true });
+             graph.edges.push({ source: 'auto-rep-2', target: pgId, edge_type: 'sync_http', isRerouted: true });
+          }
+          
+          curEvents.push({
+            type: 'info', time, badge: 'RL ACTION',
+            message: 'Ingress saturation detected.',
+            action: 'Scale out Backend Services (x2)',
+            impact: 'Increase throughput capacity by 40%.',
+          });
+        } else if (eventName === 'REDIS_FAILURE') {
+          // Heal cache
+          const rdNode = graph.nodes.find(n => n.component_type === 'redis_cache');
+          if (rdNode) {
+            rdNode.status = 'healthy';
+            rdNode.isHealing = true;
+          }
+          curEvents.push({
+            type: 'info', time, badge: 'RL ACTION',
+            message: 'Cache partition detected.',
+            action: 'Restart Cache Cluster & Failover',
+            impact: 'Restore cache hit ratio to 85%.',
+          });
+        } else if (eventName === 'BACKEND_FAILURE') {
+          // Remove failed node, add new
+          const failedId = graph.nodes.find(n => n.status === 'failed')?.id;
+          if (failedId) {
+            graph.edges = graph.edges.filter(e => e.source !== failedId && e.target !== failedId);
+          }
+          const lbId = graph.nodes.find(n => n.component_type === 'load_balancer')?.id;
+          const pgId = graph.nodes.find(n => n.component_type === 'postgresql')?.id;
+          
+          const newSvc = { id: `rep-heal-${step}`, label: 'Healed Svc', component_type: 'service_replica', status: 'healthy', isNew: true };
+          graph.nodes.push(newSvc);
+          if (lbId) graph.edges.push({ source: lbId, target: newSvc.id, edge_type: 'sync_http', isRerouted: true });
+          if (pgId) graph.edges.push({ source: newSvc.id, target: pgId, edge_type: 'sync_http', isRerouted: true });
+          
+          curEvents.push({
+            type: 'info', time, badge: 'RL ACTION',
+            message: 'Service termination detected.',
+            action: 'Eject dead node & provision replacement',
+            impact: 'Restore cluster capacity.',
+          });
+        } else if (eventName === 'NETWORK_LATENCY') {
+          curEvents.push({
+            type: 'info', time, badge: 'RL ACTION',
+            message: 'Network degradation detected.',
+            action: 'Enable aggressive client-side caching & circuit breakers',
+            impact: 'Reduce inter-AZ calls.',
+          });
+        }
+      }
+      
+      // Phase 3: Gradual recovery
+      if (step > 8) {
+        if (eventName === 'BLACK_FRIDAY' && step === 15) {
+          curEvents.push({
+            type: 'recovery', time, badge: 'STABILIZING',
+            message: 'Auto-scaling cluster has absorbed the Black Friday surge.',
+          });
+          graph.nodes.forEach(n => {
+            if (n.status === 'failed') n.status = 'healthy';
+            if (n.status === 'overloaded') n.status = 'healthy';
+            n.isHealing = true;
+          });
+          graph.edges.forEach(e => { e.status = 'healthy'; });
+        }
+        
+        // Recover metrics
+        lat += (50 - lat) * 0.2 + (Math.random() - 0.5) * 10;
+        err += (0.01 - err) * 0.3;
+        if (eventName === 'TRAFFIC_SPIKE' || eventName === 'BLACK_FRIDAY') {
+          // Throughput stays high
+          tpt += (Math.random() - 0.5) * 1000;
+        } else {
+          tpt += (12000 - tpt) * 0.2 + (Math.random() - 0.5) * 500;
+        }
+        
+        if (step > 15) {
+          graph.nodes.forEach(n => { n.isHealing = false; n.isNew = false; });
+          graph.edges.forEach(e => { e.isRerouted = false; });
+        }
+      }
+      
+      if (step === maxSteps) {
+        clearInterval(interval);
+        curEvents.push({
+          type: 'recovery', time, badge: 'RECOVERED',
+          message: 'System fully stabilized. End of chaos simulation.',
+        });
+        
+        // Final cleanup
+        graph.nodes.forEach(n => { n.status = 'healthy'; n.isHealing = false; n.isNew = false; });
+        graph.edges.forEach(e => { e.status = 'healthy'; e.isRerouted = false; });
+      }
+
+      newHistory = [...newHistory.slice(-30), { time, latency: Math.max(0, lat), throughput: Math.max(0, tpt) }];
+      
+      set({ 
+        chaosState: { 
+          activeEvent: step === maxSteps ? null : eventName,
+          currentGraph: { ...graph }, 
+          metrics: { 
+            latency: Math.max(0, lat), 
+            throughput: Math.max(0, tpt), 
+            errorRate: Math.max(0, err),
+            users: eventName.includes('SPIKE') || eventName === 'BLACK_FRIDAY' ? 120000 : 48000,
+            history: newHistory
+          }, 
+          events: curEvents 
+        } 
+      });
+
+    }, 1000);
+  }
 }));
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

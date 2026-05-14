@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import useStore from '../store/useStore';
 
 export default function DeploymentStatus({ architecture, onSimulateCanary }) {
   const [canaryResult, setCanaryResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const advanceStage = useStore((s) => s.advanceStage);
 
   const handleSimulate = async () => {
     if (!architecture || !onSimulateCanary) return;
@@ -117,6 +119,16 @@ export default function DeploymentStatus({ architecture, onSimulateCanary }) {
             </a>
           </div>
         </div>
+      </div>
+
+      {/* Proceed to Next Stage */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16, paddingBottom: 16 }}>
+        <button 
+          className="btn btn-primary" 
+          onClick={advanceStage}
+        >
+          Proceed to Monitoring →
+        </button>
       </div>
     </div>
   );

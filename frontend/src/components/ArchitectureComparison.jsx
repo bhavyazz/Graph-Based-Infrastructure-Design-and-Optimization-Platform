@@ -4,10 +4,14 @@ import {
   ResponsiveContainer, Legend, RadarChart, Radar, PolarGrid,
   PolarAngleAxis, PolarRadiusAxis,
 } from 'recharts';
+import useStore from '../store/useStore';
 
 const COLORS = ['#3b82f6', '#8b5cf6', '#06b6d4', '#10b981', '#f59e0b'];
 
-export default function ArchitectureComparison({ architectures, simResults }) {
+export default function ArchitectureComparison() {
+  const architectures = useStore((s) => s.candidates);
+  const simResults = {}; // Fallback for simResults since it's not stored directly; we can map over architectures later.
+  const advanceStage = useStore((s) => s.advanceStage);
   if (!architectures || architectures.length === 0) {
     return (
       <div className="card">
@@ -37,7 +41,7 @@ export default function ArchitectureComparison({ architectures, simResults }) {
       reliability: (sim.reliability || 0) * 100,
       fault_tolerance: (sim.fault_tolerance_score || 0) * 100,
       scalability: (sim.scalability_score || 0) * 100,
-      cost: sim.total_cost_monthly || 0,
+      cost: sim.total_cost_monthly || arch.metadata?.cost_monthly || 0,
     };
   });
 
@@ -180,6 +184,17 @@ export default function ArchitectureComparison({ architectures, simResults }) {
             </ResponsiveContainer>
           </div>
         </div>
+      </div>
+
+      {/* Proceed to Next Stage */}
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 32, paddingBottom: 32 }}>
+        <button 
+          className="btn btn-primary" 
+          style={{ padding: '16px 32px', fontSize: '1.1rem', background: '#10b981', borderColor: '#10b981' }} 
+          onClick={advanceStage}
+        >
+          Proceed to Explainability →
+        </button>
       </div>
     </div>
   );
