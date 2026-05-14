@@ -1,0 +1,58 @@
+version: "1"
+name: "flash-sale-ecommerce"
+description: "High-throughput e-commerce platform for flash sale workloads"
+
+# Functional requirements
+service_count: 5
+workload_type: "ecommerce"
+communication_intensity: "high"
+
+# Traffic profile
+traffic:
+  profile: "flash_sale"
+  expected_users: 50000
+  expected_rps: 15000
+  peak_rps_multiplier: 5.0
+  ramp_up_seconds: 60
+
+# Non-functional requirements
+nfr:
+  latency_target_p99_ms: 200
+  budget_monthly_usd: 8000
+  min_reliability: 0.9995
+  scalability_goal: 3.0
+  region: "us-east-1"
+
+# Compliance / data requirements
+compliance:
+  - "pci-dss"
+
+# Objective weights for Pareto optimization (must sum to 1.0)
+objective_weights:
+  latency: 0.30
+  throughput: 0.25
+  cost: 0.20
+  fault_tolerance: 0.15
+  scalability: 0.10
+
+# RL training knobs
+rl:
+  max_episodes: 200
+  max_steps_per_episode: 50
+  real_backend_every_n_steps: 10
+  seed: 42
+
+# Chaos / counterfactual scenarios
+counterfactuals:
+  - name: "load_2x"
+    rps_multiplier: 2.0
+  - name: "load_5x"
+    rps_multiplier: 5.0
+  - name: "kill_random_node"
+    node_failure_probability: 1.0
+    num_nodes_to_kill: 1
+  - name: "drop_db_replica"
+    kill_component_type: "postgresql"
+    kill_replica: true
+  - name: "halve_budget"
+    budget_multiplier: 0.5

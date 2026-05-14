@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShopFlow — E-Commerce</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <a href="#" class="logo">ShopFlow</a>
+      <div class="nav-links">
+        <a href="#" class="nav-link active" data-page="home">Home</a>
+        <a href="#" class="nav-link" data-page="products">Products</a>
+        <a href="#" class="nav-link" data-page="orders">Orders</a>
+      </div>
+      <div class="nav-right">
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Search products..." />
+        </div>
+        <button class="cart-btn" onclick="toggleCart()">
+          🛒 <span id="cartCount">0</span>
+        </button>
+        <div class="health-indicator" id="healthDot" title="System Health">
+          <span class="health-dot"></span>
+          <span class="health-text">Online</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero" id="heroSection">
+    <div class="hero-content">
+      <div class="hero-badge">Powered by Optimized Infrastructure</div>
+      <h1>Welcome to ShopFlow</h1>
+      <p>A real e-commerce platform running on a distributed microservice architecture —
+         optimized by reinforcement learning.</p>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <span class="hero-stat-value" id="heroLatency">--</span>
+          <span class="hero-stat-label">Avg Latency</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-value" id="heroServices">5</span>
+          <span class="hero-stat-label">Microservices</span>
+        </div>
+        <div class="hero-stat">
+          <span class="hero-stat-value" id="heroUptime">--</span>
+          <span class="hero-stat-label">Uptime</span>
+        </div>
+      </div>
+      <button class="btn-hero" onclick="showPage('products')">Browse Products →</button>
+    </div>
+  </section>
+
+  <!-- Products Grid -->
+  <section class="section" id="productsSection" style="display:none">
+    <div class="container">
+      <div class="section-header">
+        <h2>Products</h2>
+        <div class="category-filters" id="categoryFilters"></div>
+      </div>
+      <div class="products-grid" id="productsGrid">
+        <div class="loading-placeholder">Loading products from Product Service...</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Orders -->
+  <section class="section" id="ordersSection" style="display:none">
+    <div class="container">
+      <h2>Your Orders</h2>
+      <div id="ordersList" class="orders-list">
+        <div class="empty-orders">No orders yet. Start shopping!</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cart Sidebar -->
+  <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
+  <div class="cart-sidebar" id="cartSidebar">
+    <div class="cart-header">
+      <h3>Shopping Cart</h3>
+      <button class="cart-close" onclick="toggleCart()">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <div class="empty-cart">Your cart is empty</div>
+    </div>
+    <div class="cart-footer" id="cartFooter" style="display:none">
+      <div class="cart-total">
+        <span>Total</span>
+        <span id="cartTotal">$0.00</span>
+      </div>
+      <button class="btn-checkout" onclick="checkout()">Checkout →</button>
+    </div>
+  </div>
+
+  <!-- Service Health Panel -->
+  <div class="service-panel" id="servicePanel">
+    <div class="panel-header" onclick="toggleServicePanel()">
+      <span>⚙️ Architecture</span>
+      <span class="panel-toggle" id="panelToggle">▼</span>
+    </div>
+    <div class="panel-body" id="panelBody">
+      <div class="service-item" data-service="nginx">
+        <span class="svc-dot"></span>
+        <span class="svc-name">NGINX (LB)</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="service-item" data-service="user-service">
+        <span class="svc-dot"></span>
+        <span class="svc-name">User Service</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="service-item" data-service="product-service">
+        <span class="svc-dot"></span>
+        <span class="svc-name">Product Service</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="service-item" data-service="order-service">
+        <span class="svc-dot"></span>
+        <span class="svc-name">Order Service</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="service-item" data-service="payment-service">
+        <span class="svc-dot"></span>
+        <span class="svc-name">Payment Service</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="service-item" data-service="postgres">
+        <span class="svc-dot"></span>
+        <span class="svc-name">PostgreSQL</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="service-item" data-service="redis">
+        <span class="svc-dot"></span>
+        <span class="svc-name">Redis Cache</span>
+        <span class="svc-status">checking...</span>
+      </div>
+      <div class="panel-metrics">
+        <div class="metric-row">
+          <span>Requests</span><span id="metricRequests">0</span>
+        </div>
+        <div class="metric-row">
+          <span>Avg Latency</span><span id="metricLatency">--</span>
+        </div>
+        <div class="metric-row">
+          <span>Errors</span><span id="metricErrors">0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <footer class="footer">
+    <div class="container">
+      <p>ShopFlow E-Commerce · Running on NGINX → FastAPI Microservices → PostgreSQL + Redis</p>
+      <p class="footer-sub">Architecture optimized by the Graph-Based Infrastructure Design & Optimization Platform</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

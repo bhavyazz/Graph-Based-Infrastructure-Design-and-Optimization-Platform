@@ -1,245 +1,168 @@
 """
-Locust Traffic Simulation Scripts.
-Simulates realistic e-commerce user behavior for load testing.
+Locust load test scenarios for the e-commerce microservice stack.
+
+Scenarios:
+  steady_state     — normal baseline traffic
+  flash_sale_spike — 10x RPS spike over 60 seconds
+  failure_storm    — concurrent failures + high load
+  budget_squeeze   — low-replica stress test
 """
 import random
+import uuid
 import json
-from locust import HttpUser, task, between, events, tag
+from locust import HttpUser, task, between, events, tag, LoadTestShape
 
 
-class ECommerceUser(HttpUser):
-    """
-    Simulates realistic e-commerce user behavior patterns.
-    Includes browsing, searching, cart management, and checkout flows.
-    """
-    wait_time = between(1, 5)
+PRODUCT_IDS = [
+    "00000000-0000-0000-0000-000000000001",
+    "00000000-0000-0000-0000-000000000002",
+    "00000000-0000-0000-0000-000000000003",
+]
 
-    # Simulated product catalog
-    products = [
-        {"id": f"prod_{i}", "name": f"Product {i}", "price": round(random.uniform(9.99, 299.99), 2)}
-        for i in range(1, 51)
-    ]
+
+# ─── Steady State ─────────────────────────────────────────────────────────────
+class SteadyStateUser(HttpUser):
+    """Simulates normal browsing + checkout behaviour."""
+    wait_time = between(1, 3)
+    weight = 3
 
     def on_start(self):
-        """Initialize user session."""
-        self.cart = []
-        self.auth_token = None
-        self.user_id = f"user_{random.randint(1000, 9999)}"
-
-    # ─── Authentication ──────────────────────────────────────────────────
-
-    @task(2)
-    @tag("auth")
-    def login(self):
-        """Simulate user authentication."""
-        with self.client.get(
-            "/health",
-            name="/api/auth/login",
-            catch_response=True
-        ) as response:
-            if response.status_code == 200:
-                self.auth_token = f"token_{self.user_id}"
-                response.success()
-            else:
-                response.failure(f"Login failed: {response.status_code}")
-
-    # ─── Browsing ────────────────────────────────────────────────────────
+        self.user_id = str(uuid.uuid4())
 
     @task(10)
-    @tag("browsing")
-    def visit_homepage(self):
-        """Visit the homepage — most common action."""
-        self.client.get("/health", name="/api/homepage")
+    @tag("browse")
+    def browse_products(self):
+        with self.client.get("/products/", name="/products/ list", catch_response=True) as r:
+            if r.status_code not in (200, 204):
+                r.failure(f"status={r.status_code}")
 
     @task(8)
-    @tag("browsing")
-    def browse_category(self):
-        """Browse a product category."""
-        categories = ["electronics", "clothing", "books", "home", "sports"]
-        category = random.choice(categories)
-        self.client.get(
-            "/health",
-            name=f"/api/products/category/{category}",
-        )
-
-    @task(6)
-    @tag("browsing")
+    @tag("browse")
     def view_product(self):
-        """View a specific product page."""
-        product = random.choice(self.products)
-        self.client.get(
-            "/health",
-            name=f"/api/products/{product['id']}",
-        )
-
-    # ─── Search ──────────────────────────────────────────────────────────
-
-    @task(5)
-    @tag("search")
-    def search_products(self):
-        """Search for products."""
-        queries = [
-            "laptop", "phone", "headphones", "shoes", "watch",
-            "camera", "tablet", "keyboard", "mouse", "monitor"
-        ]
-        query = random.choice(queries)
-        self.client.get(
-            "/health",
-            name="/api/search",
-            params={"q": query, "page": random.randint(1, 5)},
-        )
-
-    # ─── Cart Management ────────────────────────────────────────────────
+        self.client.get("/products/search/?q=laptop", name="/products/search")
 
     @task(4)
     @tag("cart")
-    def add_to_cart(self):
-        """Add a product to cart."""
-        product = random.choice(self.products)
-        self.cart.append(product)
-        self.client.get(
-            "/health",
-            name="/api/cart/add",
-        )
+    def create_order(self):
+        payload = {
+            "user_id": self.user_id,
+            "items": [
+                {"product_id": str(uuid.uuid4()), "quantity": random.randint(1, 3), "unit_price": 49.99}
+            ]
+        }
+        with self.client.post("/orders/", json=payload, name="/orders/ create", catch_response=True) as r:
+            if r.status_code in (200, 201):
+                r.success()
+            else:
+                r.failure(f"status={r.status_code}")
 
     @task(2)
-    @tag("cart")
-    def view_cart(self):
-        """View the shopping cart."""
-        self.client.get(
-            "/health",
-            name="/api/cart",
-        )
+    @tag("payment")
+    def process_payment(self):
+        payload = {
+            "order_id": str(uuid.uuid4()),
+            "amount": round(random.uniform(10, 500), 2),
+            "provider": "stripe",
+        }
+        self.client.post("/payments/process", json=payload, name="/payments/process")
 
     @task(1)
-    @tag("cart")
-    def remove_from_cart(self):
-        """Remove an item from cart."""
-        if self.cart:
-            self.cart.pop()
-        self.client.get(
-            "/health",
-            name="/api/cart/remove",
+    @tag("notification")
+    def send_notification(self):
+        self.client.post(
+            "/notifications/send",
+            json={"user_id": self.user_id, "channel": "email", "subject": "Order update", "body": "Your order is on the way"},
+            name="/notifications/send",
         )
 
-    # ─── Checkout ────────────────────────────────────────────────────────
+    @task(3)
+    @tag("auth")
+    def health(self):
+        self.client.get("/health", name="/health")
 
-    @task(1)
-    @tag("checkout")
-    def checkout(self):
-        """Complete the checkout process."""
-        if not self.cart:
-            return
 
-        # Simulate multi-step checkout
-        # Step 1: Shipping info
-        self.client.get(
-            "/health",
-            name="/api/checkout/shipping",
+# ─── Flash Sale Spike ─────────────────────────────────────────────────────────
+class FlashSaleUser(HttpUser):
+    """Heavy concurrent product page hits — simulates flash sale."""
+    wait_time = between(0.05, 0.2)
+    weight = 5
+
+    @task(20)
+    def hammer_products(self):
+        self.client.get("/products/", name="/products/ [flash]")
+
+    @task(10)
+    def hammer_orders(self):
+        self.client.post(
+            "/orders/",
+            json={
+                "user_id": str(uuid.uuid4()),
+                "items": [{"product_id": str(uuid.uuid4()), "quantity": 1, "unit_price": 199.99}]
+            },
+            name="/orders/ [flash]",
         )
 
-        # Step 2: Payment
-        self.client.get(
-            "/health",
-            name="/api/checkout/payment",
-        )
-
-        # Step 3: Confirm order
-        self.client.get(
-            "/health",
-            name="/api/checkout/confirm",
-        )
-
-        self.cart = []  # Clear cart after checkout
-
-    # ─── User Account ───────────────────────────────────────────────────
-
-    @task(1)
-    @tag("account")
-    def view_orders(self):
-        """View order history."""
-        self.client.get(
-            "/health",
-            name="/api/account/orders",
-        )
-
-    @task(1)
-    @tag("account")
-    def view_profile(self):
-        """View user profile."""
-        self.client.get(
-            "/health",
-            name="/api/account/profile",
+    @task(5)
+    def hammer_payments(self):
+        self.client.post(
+            "/payments/process",
+            json={"order_id": str(uuid.uuid4()), "amount": 199.99},
+            name="/payments/process [flash]",
         )
 
 
-class TrafficSpikeUser(HttpUser):
-    """
-    Aggressive user that generates traffic spikes.
-    Used for stress testing during spike scenarios.
-    """
-    wait_time = between(0.1, 0.5)
-
-    @task
-    def rapid_requests(self):
-        """Generate rapid-fire requests to simulate traffic spike."""
-        endpoints = [
-            "/health",
-        ]
-        endpoint = random.choice(endpoints)
-        self.client.get(endpoint, name=f"/api/spike{endpoint}")
-
-
-class APIUser(HttpUser):
-    """
-    Tests the actual platform API endpoints.
-    Exercises architecture generation, simulation, and optimization.
-    """
-    wait_time = between(2, 8)
+# ─── API (AI Brain) user ──────────────────────────────────────────────────────
+class BrainAPIUser(HttpUser):
+    """Exercises the AI brain architecture endpoints."""
+    wait_time = between(2, 5)
+    weight = 1
 
     @task(5)
     def generate_architecture(self):
-        """Generate architecture via API."""
-        constraints = {
-            "constraints": {
-                "expected_users": random.randint(1000, 100000),
-                "expected_rps": random.randint(500, 50000),
-                "max_latency_ms": random.choice([50, 100, 200, 500]),
-                "budget_monthly_usd": random.choice([1000, 5000, 10000, 50000]),
-                "min_reliability": random.choice([0.99, 0.999, 0.9999]),
-                "scalability_factor": random.choice([1.5, 2.0, 3.0, 5.0]),
-                "region": "us-east-1",
-                "compliance": [],
-            },
-            "num_candidates": random.randint(1, 3),
-        }
-        with self.client.post(
+        self.client.post(
             "/api/architectures/generate",
-            json=constraints,
+            json={
+                "constraints": {
+                    "expected_users": random.randint(1000, 50000),
+                    "expected_rps": random.randint(500, 20000),
+                    "max_latency_ms": random.choice([100, 200, 500]),
+                    "budget_monthly_usd": random.choice([2000, 5000, 10000]),
+                    "min_reliability": 0.999,
+                    "scalability_factor": 2.0,
+                    "region": "us-east-1",
+                    "compliance": [],
+                },
+                "num_candidates": 2,
+            },
             name="/api/architectures/generate",
-            catch_response=True,
-        ) as response:
-            if response.status_code == 200:
-                data = response.json()
-                if data.get("architectures"):
-                    # Store for later use
-                    self.environment.runner.stats.log_request(
-                        "CUSTOM", "architectures_generated",
-                        response.elapsed.total_seconds() * 1000, 0,
-                    )
-                response.success()
+        )
 
     @task(3)
     def list_architectures(self):
-        """List all architectures."""
-        self.client.get("/api/architectures/", name="/api/architectures/list")
-
-    @task(2)
-    def get_scenarios(self):
-        """Get simulation scenarios."""
-        self.client.get("/api/simulator/scenarios", name="/api/simulator/scenarios")
+        self.client.get("/api/architectures/", name="/api/architectures/")
 
     @task(1)
-    def health_check(self):
-        """Simple health check."""
+    def health(self):
         self.client.get("/health", name="/health")
+
+
+# ─── Load shape: flash sale spike ─────────────────────────────────────────────
+class FlashSaleShape(LoadTestShape):
+    """
+    Ramp from 10 to 500 users over 60s, hold for 120s, ramp down over 60s.
+    Use with: locust -f locustfile.py --headless -u 500 -r 10 --run-time 300s
+    """
+    stages = [
+        {"duration": 60,  "users": 50,  "spawn_rate": 5},
+        {"duration": 120, "users": 300, "spawn_rate": 50},
+        {"duration": 180, "users": 500, "spawn_rate": 100},
+        {"duration": 240, "users": 300, "spawn_rate": 50},
+        {"duration": 300, "users": 50,  "spawn_rate": 50},
+    ]
+
+    def tick(self):
+        run_time = self.get_run_time()
+        for stage in self.stages:
+            if run_time < stage["duration"]:
+                return stage["users"], stage["spawn_rate"]
+        return None

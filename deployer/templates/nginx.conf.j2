@@ -1,0 +1,27 @@
+events { worker_connections 256; }
+
+http {
+    # Upstream: all backend-type services in this blueprint
+    upstream blueprint_backend {
+{%- for node in blueprint.nodes %}
+{%- if node.component_type in ('backend_service', 'service_replica', 'api_gateway') %}
+        server svc-{{ node.id | replace('-', '_') | truncate(12, true, '') }}:8000;
+{%- endif %}
+{%- endfor %}
+    }
+
+    server {
+        listen 80;
+        location / {
+            proxy_pass http://blueprint_backend;
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_connect_timeout 5s;
+            proxy_read_timeout 30s;
+        }
+        location /health {
+            return 200 '{"status":"ok"}';
+            add_header Content-Type application/json;
+        }
+    }
+}

@@ -1,118 +1,82 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Graph Visualization Styles
+   Graph Visualization Styles — Clean White Theme with RL Animations
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .graph-container {
   width: 100%;
-  height: 500px;
-  background: var(--color-bg-secondary);
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
+  height: 520px;
+  background: #f9fafb;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
   position: relative;
   overflow: hidden;
 }
 
 .graph-container .react-flow__background {
-  background: var(--color-bg-secondary) !important;
+  background: #f9fafb !important;
 }
 
 /* Custom Node Styles */
 .arch-node {
   padding: 12px 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  border: 2px solid #e5e7eb;
   min-width: 140px;
   text-align: center;
   font-family: var(--font-family);
-  transition: all var(--transition-base);
+  transition: all 250ms ease;
   cursor: pointer;
   position: relative;
+  background: #fff;
 }
 
 .arch-node:hover {
-  transform: scale(1.05);
+  transform: scale(1.04);
   z-index: 10;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
 }
 
 .arch-node .node-label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin-bottom: 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #111827;
+  margin-bottom: 2px;
 }
 
 .arch-node .node-type {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  font-size: 0.6rem;
+  color: #9ca3af;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  font-weight: 600;
 }
 
 .arch-node .node-metrics {
-  margin-top: 6px;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  margin-top: 5px;
+  font-size: 0.65rem;
+  color: #6b7280;
   font-family: var(--font-mono);
 }
 
 /* Node type colors */
-.arch-node.api_gateway {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.05));
-  border-color: rgba(59, 130, 246, 0.4);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.15);
-}
-
-.arch-node.load_balancer {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.05));
-  border-color: rgba(139, 92, 246, 0.4);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.15);
-}
-
-.arch-node.backend_service, .arch-node.service_replica {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(6, 182, 212, 0.05));
-  border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 0 12px rgba(6, 182, 212, 0.15);
-}
-
-.arch-node.postgresql {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.05));
-  border-color: rgba(16, 185, 129, 0.4);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
-}
-
-.arch-node.redis_cache {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05));
-  border-color: rgba(239, 68, 68, 0.4);
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.15);
-}
-
-.arch-node.message_queue {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.05));
-  border-color: rgba(245, 158, 11, 0.4);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.15);
-}
-
-.arch-node.worker_service {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(236, 72, 153, 0.05));
-  border-color: rgba(236, 72, 153, 0.4);
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.15);
-}
-
-.arch-node.cdn {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(99, 102, 241, 0.05));
-  border-color: rgba(99, 102, 241, 0.4);
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.15);
-}
+.arch-node.api_gateway { background: #eff6ff; border-color: #93c5fd; }
+.arch-node.load_balancer { background: #f5f3ff; border-color: #c4b5fd; }
+.arch-node.backend_service, .arch-node.service_replica { background: #ecfeff; border-color: #67e8f9; }
+.arch-node.postgresql { background: #ecfdf5; border-color: #6ee7b7; }
+.arch-node.redis_cache { background: #fef2f2; border-color: #fca5a5; }
+.arch-node.message_queue { background: #fffbeb; border-color: #fcd34d; }
+.arch-node.worker_service { background: #fdf2f8; border-color: #f9a8d4; }
+.arch-node.cdn { background: #eef2ff; border-color: #a5b4fc; }
 
 /* Edge styles */
 .react-flow__edge-path {
-  stroke: rgba(99, 115, 171, 0.4) !important;
+  stroke: #d1d5db !important;
   stroke-width: 2 !important;
 }
 
 .react-flow__edge.animated .react-flow__edge-path {
   stroke-dasharray: 5;
-  animation: flow-dash 1s linear infinite;
+  animation: flow-dash 0.8s linear infinite;
 }
 
 @keyframes flow-dash {
@@ -126,22 +90,22 @@
 }
 
 .react-flow__controls-button {
-  background: var(--color-bg-card) !important;
-  border: 1px solid var(--color-border) !important;
-  color: var(--color-text-secondary) !important;
-  border-radius: var(--radius-sm) !important;
+  background: #fff !important;
+  border: 1px solid #e5e7eb !important;
+  color: #6b7280 !important;
+  border-radius: 8px !important;
 }
 
 .react-flow__controls-button:hover {
-  background: var(--color-bg-elevated) !important;
-  color: var(--color-text-primary) !important;
+  background: #f9fafb !important;
+  color: #111827 !important;
 }
 
 /* Minimap */
 .react-flow__minimap {
-  background: var(--color-bg-card) !important;
-  border: 1px solid var(--color-border) !important;
-  border-radius: var(--radius-md) !important;
+  background: #fff !important;
+  border: 1px solid #e5e7eb !important;
+  border-radius: 10px !important;
 }
 
 /* Graph legend */
@@ -149,22 +113,58 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-bg-input);
-  border-radius: var(--radius-md);
-  margin-top: var(--space-4);
+  padding: 12px 16px;
+  background: #f9fafb;
+  border-radius: 10px;
+  margin-top: 12px;
+  border: 1px solid #e5e7eb;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  gap: 6px;
+  font-size: 0.68rem;
+  color: #6b7280;
+  font-weight: 500;
 }
 
 .legend-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+}
+
+/* ReactFlow base overrides */
+.react-flow__renderer {
+  background: #f9fafb !important;
+}
+
+/* ── RL Animation Overrides ────────────────────────────────────────────── */
+@keyframes nodeGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.2); }
+  50% { box-shadow: 0 0 16px 4px rgba(99, 102, 241, 0.15); }
+}
+
+@keyframes nodeEnter {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.node-new {
+  animation: nodeEnter 600ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.node-active-pulse {
+  animation: nodeGlow 1.5s ease infinite;
+}
+
+.node-highlighted {
+  animation: nodeGlow 2s ease infinite;
+  border-width: 3px;
+}
+
+/* Edge arrow styling */
+.react-flow__edge .react-flow__arrowhead {
+  fill: #94a3b8;
 }

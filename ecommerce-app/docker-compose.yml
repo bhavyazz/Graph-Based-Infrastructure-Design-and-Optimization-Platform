@@ -1,0 +1,197 @@
+# ShopFlow E-Commerce — RL-Optimized Architecture
+# This is the "Standard Architecture" that the RL agent produces.
+# It includes: NGINX LB, 5 microservices, PostgreSQL, Redis, Prometheus, Locust
+
+x-service-common: &service-common
+  restart: unless-stopped
+  networks:
+    - shopflow
+
+x-microservice-env: &microservice-env
+  DATABASE_URL: postgresql://shop:shop@postgres:5432/shopflow
+  REDIS_URL: redis://redis:6379/0
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+
+services:
+  # ─── NGINX Load Balancer ──────────────────────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: shop-nginx
+    ports:
+      - "3100:80"
+      - "3180:8080"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+      - notification-service
+    <<: *service-common
+
+  # ─── PostgreSQL ───────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: shop-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_USER: shop
+      POSTGRES_PASSWORD: shop
+      POSTGRES_DB: shopflow
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init_db.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    <<: *service-common
+
+  # ─── Redis Cache (added by RL at episode 8) ──────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: shop-redis
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    <<: *service-common
+
+  # ─── Microservices ────────────────────────────────────────────────────────
+  user-service:
+    build:
+      context: ../
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: user_service
+    container_name: shop-user-service
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: user-service
+    depends_on:
+      - postgres
+      - redis
+    <<: *service-common
+
+  product-service:
+    build:
+      context: ../
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: product_service
+    container_name: shop-product-service
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: product-service
+    depends_on:
+      - postgres
+      - redis
+    <<: *service-common
+
+  # Product Service Replica (added by RL at episode 12)
+  product-service-replica:
+    build:
+      context: ../
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: product_service
+    container_name: shop-product-service-replica
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: product-service-replica
+    depends_on:
+      - postgres
+      - redis
+    <<: *service-common
+
+  order-service:
+    build:
+      context: ../
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: order_service
+    container_name: shop-order-service
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: order-service
+    depends_on:
+      - postgres
+      - redis
+    <<: *service-common
+
+  payment-service:
+    build:
+      context: ../
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: payment_service
+    container_name: shop-payment-service
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: payment-service
+    depends_on:
+      - postgres
+      - redis
+    <<: *service-common
+
+  notification-service:
+    build:
+      context: ../
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: notification_service
+    container_name: shop-notification-service
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: notification-service
+    depends_on:
+      - postgres
+      - redis
+    <<: *service-common
+
+  # ─── Prometheus (metrics collection) ──────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: shop-prometheus
+    ports:
+      - "9091:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - nginx
+    <<: *service-common
+
+  # ─── Grafana (metrics dashboard) ──────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: shop-grafana
+    ports:
+      - "3101:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    depends_on:
+      - prometheus
+    <<: *service-common
+
+  # ─── Locust (load testing) ───────────────────────────────────────────────
+  locust:
+    image: locustio/locust:2.24.0
+    container_name: shop-locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locustfile.py:/mnt/locust/locustfile.py:ro
+    command: -f /mnt/locust/locustfile.py --host http://nginx --web-host 0.0.0.0
+    depends_on:
+      - nginx
+    <<: *service-common
+
+networks:
+  shopflow:
+    name: shopflow
+
+volumes:
+  pgdata:
+  redisdata:

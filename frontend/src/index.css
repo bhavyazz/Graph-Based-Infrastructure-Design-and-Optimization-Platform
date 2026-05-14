@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Global Reset & Base Styles
+   Global Reset & Base Styles — Clean White Theme
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @import './styles/variables.css';
@@ -14,32 +14,42 @@
 }
 
 html {
-  font-size: 16px;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 15px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-behavior: smooth;
+  background: #fafafa;
 }
 
 body {
   font-family: var(--font-family);
-  background: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background: #fafafa;
+  color: #111827;
   line-height: var(--line-height-base);
   overflow-x: hidden;
+  min-height: 100vh;
+}
+
+#root {
+  background: #fafafa;
+  min-height: 100vh;
 }
 
 a {
-  color: var(--color-accent-blue);
+  color: #4f46e5;
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 a:hover {
-  color: var(--color-accent-cyan);
+  text-decoration: underline;
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
+  font-weight: 800;
+  line-height: 1.2;
+  color: #111827;
 }
 
 code, pre {
@@ -48,11 +58,6 @@ code, pre {
 
 /* Selection */
 ::selection {
-  background: rgba(59, 130, 246, 0.3);
-  color: var(--color-text-primary);
-}
-
-/* React Flow default overrides */
-.react-flow__renderer {
-  background: var(--color-bg-secondary) !important;
+  background: rgba(17, 24, 39, 0.15);
+  color: #111827;
 }

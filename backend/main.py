@@ -21,6 +21,9 @@ from backend.api.architectures import router as arch_router
 from backend.api.training import router as training_router
 from backend.api.simulator import router as simulator_router
 from backend.api.deployment import router as deployment_router
+from backend.api.design import router as design_router
+
+from prometheus_fastapi_instrumentator import Instrumentator
 
 # Configure logging
 logging.basicConfig(
@@ -71,6 +74,9 @@ app.include_router(arch_router)
 app.include_router(training_router)
 app.include_router(simulator_router)
 app.include_router(deployment_router)
+app.include_router(design_router)
+
+Instrumentator().instrument(app).expose(app)
 
 
 # ─── Root Endpoints ──────────────────────────────────────────────────────────

@@ -3,23 +3,45 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  # Prometheus self-monitoring
-  - job_name: 'prometheus'
+  - job_name: prometheus
     static_configs:
       - targets: ['localhost:9090']
 
-  # NGINX metrics via nginx-prometheus-exporter
-  - job_name: 'nginx'
+  - job_name: nginx
     static_configs:
       - targets: ['nginx-exporter:9113']
 
-  # Backend API metrics
-  - job_name: 'backend'
+  - job_name: brain-backend
     static_configs:
       - targets: ['backend-1:8000', 'backend-2:8000']
-    metrics_path: '/health'
+    metrics_path: /metrics
 
-  # Docker container metrics (if cAdvisor is deployed)
-  # - job_name: 'cadvisor'
-  #   static_configs:
-  #     - targets: ['cadvisor:8080']
+  - job_name: user-service
+    static_configs:
+      - targets: ['user-service:8000']
+    metrics_path: /metrics
+
+  - job_name: product-service
+    static_configs:
+      - targets: ['product-service:8000']
+    metrics_path: /metrics
+
+  - job_name: order-service
+    static_configs:
+      - targets: ['order-service:8000']
+    metrics_path: /metrics
+
+  - job_name: payment-service
+    static_configs:
+      - targets: ['payment-service:8000']
+    metrics_path: /metrics
+
+  - job_name: notification-service
+    static_configs:
+      - targets: ['notification-service:8000']
+    metrics_path: /metrics
+
+  - job_name: deployer
+    static_configs:
+      - targets: ['deployer:8020']
+    metrics_path: /metrics

@@ -11,9 +11,11 @@ export default function ArchitectureComparison({ architectures, simResults }) {
   if (!architectures || architectures.length === 0) {
     return (
       <div className="card">
-        <div className="card-header"><h2>📈 Architecture Comparison</h2></div>
+        <div className="card-header"><h2>Architecture Comparison</h2></div>
         <div className="empty-state">
-          <div className="empty-icon">📊</div>
+          <div className="empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/></svg>
+          </div>
           <h3>No Architectures to Compare</h3>
           <p>Generate or optimize architectures to compare their performance.</p>
         </div>
@@ -51,7 +53,7 @@ export default function ArchitectureComparison({ architectures, simResults }) {
       {/* Summary Table */}
       <div className="card">
         <div className="card-header">
-          <h2>📈 Architecture Comparison</h2>
+          <h2>Architecture Comparison</h2>
           <span className="tag tag-blue">{architectures.length} architectures</span>
         </div>
         <div className="card-body" style={{ overflowX: 'auto' }}>
@@ -73,7 +75,7 @@ export default function ArchitectureComparison({ architectures, simResults }) {
             </thead>
             <tbody>
               {comparisonData.map((row, idx) => (
-                <tr key={row.id} style={{ borderBottom: '1px solid rgba(99,115,171,0.1)' }}>
+                <tr key={row.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
                   <td style={tdStyle}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div style={{
@@ -118,15 +120,16 @@ export default function ArchitectureComparison({ architectures, simResults }) {
             <div className="card-body">
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={comparisonData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(99,115,171,0.1)" />
-                  <XAxis dataKey="name" stroke="#5a6380" fontSize={10} angle={-15} />
-                  <YAxis stroke="#5a6380" fontSize={10} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis dataKey="name" stroke="#d1d5db" fontSize={10} tick={{ fill: '#6b7280', fontSize: 10 }} angle={-15} />
+                  <YAxis stroke="#d1d5db" fontSize={10} tick={{ fill: '#6b7280', fontSize: 10 }} />
                   <Tooltip
                     contentStyle={{
-                      background: '#1a1f35',
-                      border: '1px solid rgba(99,115,171,0.3)',
-                      borderRadius: '8px',
+                      background: '#ffffff',
+                      border: '1px solid #e5e7eb',
+                      borderRadius: '12px',
                       fontSize: '12px',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
                     }}
                   />
                   <Bar dataKey={metric} fill={COLORS[barMetrics.indexOf(metric)]} radius={[4, 4, 0, 0]} />
@@ -139,7 +142,7 @@ export default function ArchitectureComparison({ architectures, simResults }) {
         {/* Radar Overlay */}
         <div className="card">
           <div className="card-header">
-            <h2>📐 Multi-Dimension Comparison</h2>
+            <h2>Multi-Dimension Comparison</h2>
           </div>
           <div className="card-body">
             <ResponsiveContainer width="100%" height={250}>
@@ -158,8 +161,8 @@ export default function ArchitectureComparison({ architectures, simResults }) {
                 });
                 return point;
               })}>
-                <PolarGrid stroke="rgba(99,115,171,0.15)" />
-                <PolarAngleAxis dataKey="metric" tick={{ fill: '#8b93b0', fontSize: 10 }} />
+                <PolarGrid stroke="#e5e7eb" />
+                <PolarAngleAxis dataKey="metric" tick={{ fill: '#6b7280', fontSize: 10 }} />
                 <PolarRadiusAxis domain={[0, 1]} tick={false} />
                 {comparisonData.slice(0, 3).map((arch, idx) => (
                   <Radar
@@ -185,14 +188,15 @@ export default function ArchitectureComparison({ architectures, simResults }) {
 const thStyle = {
   padding: '10px 12px',
   textAlign: 'left',
-  color: '#8b93b0',
-  fontWeight: 600,
-  fontSize: '12px',
+  color: '#9ca3af',
+  fontWeight: 700,
+  fontSize: '0.68rem',
   textTransform: 'uppercase',
-  letterSpacing: '0.5px',
+  letterSpacing: '0.8px',
 };
 
 const tdStyle = {
   padding: '10px 12px',
-  color: '#e8eaf2',
+  color: '#374151',
+  fontSize: '0.82rem',
 };

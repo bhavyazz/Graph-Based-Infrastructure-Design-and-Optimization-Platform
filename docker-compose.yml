@@ -1,7 +1,19 @@
-version: '3.8'
+# Docker Compose — Infrastructure Optimization Platform
+
+x-service-common: &service-common
+  networks:
+    - infra-net
+  restart: unless-stopped
+
+x-microservice-env: &microservice-env
+  DATABASE_URL: postgresql://platform:platform@postgres:5432/infra_platform
+  REDIS_URL: redis://redis:6379/0
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+  OTEL_SERVICE_NAME: override-per-service
+  PROMETHEUS_MULTIPROC_DIR: /tmp
 
 services:
-  # ─── Backend API Replicas ──────────────────────────────────────────────────
+  # ─── AI Brain Backend (replicated) ────────────────────────────────────────
   backend-1:
     build:
       context: .
@@ -10,16 +22,16 @@ services:
     ports:
       - "8001:8000"
     environment:
-      - DATABASE_URL=postgresql://platform:platform@postgres:5432/infra_platform
-      - REDIS_URL=redis://redis:6379/0
-      - PROMETHEUS_URL=http://prometheus:9090
-      - LOG_LEVEL=INFO
+      DATABASE_URL: postgresql://platform:platform@postgres:5432/infra_platform
+      REDIS_URL: redis://redis:6379/0
+      PROMETHEUS_URL: http://prometheus:9090
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      LOG_LEVEL: INFO
     depends_on:
       - postgres
       - redis
-    networks:
-      - infra-net
-    restart: unless-stopped
+      - jaeger
+    <<: *service-common
 
   backend-2:
     build:
@@ -29,16 +41,16 @@ services:
     ports:
       - "8002:8000"
     environment:
-      - DATABASE_URL=postgresql://platform:platform@postgres:5432/infra_platform
-      - REDIS_URL=redis://redis:6379/0
-      - PROMETHEUS_URL=http://prometheus:9090
-      - LOG_LEVEL=INFO
+      DATABASE_URL: postgresql://platform:platform@postgres:5432/infra_platform
+      REDIS_URL: redis://redis:6379/0
+      PROMETHEUS_URL: http://prometheus:9090
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      LOG_LEVEL: INFO
     depends_on:
       - postgres
       - redis
-    networks:
-      - infra-net
-    restart: unless-stopped
+      - jaeger
+    <<: *service-common
 
   # ─── NGINX Reverse Proxy / Load Balancer ───────────────────────────────────
   nginx:
@@ -49,16 +61,20 @@ services:
       - "8080:8080"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ecommerce-app:/usr/share/nginx/html/shop:ro
     depends_on:
       - backend-1
       - backend-2
-    networks:
-      - infra-net
-    restart: unless-stopped
+      - user-service
+      - product-service
+      - order-service
+      - payment-service
+      - notification-service
+    <<: *service-common
 
-  # ─── PostgreSQL Database ───────────────────────────────────────────────────
+  # ─── PostgreSQL with pgvector ──────────────────────────────────────────────
   postgres:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     container_name: infra-postgres
     ports:
       - "5432:5432"
@@ -68,9 +84,8 @@ services:
       POSTGRES_DB: infra_platform
     volumes:
       - pgdata:/var/lib/postgresql/data
-    networks:
-      - infra-net
-    restart: unless-stopped
+      - ./backend/services/init_db.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    <<: *service-common
 
   # ─── Redis Cache ───────────────────────────────────────────────────────────
   redis:
@@ -81,9 +96,154 @@ services:
     command: redis-server --appendonly yes
     volumes:
       - redisdata:/data
-    networks:
-      - infra-net
-    restart: unless-stopped
+    <<: *service-common
+
+  # ─── E-Commerce Microservices ──────────────────────────────────────────────
+  user-service:
+    build:
+      context: .
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: user_service
+    container_name: infra-user-service
+    ports:
+      - "8010:8000"
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: user-service
+      SERVICE_NAME: user-service
+    depends_on:
+      - postgres
+      - redis
+      - jaeger
+    <<: *service-common
+
+  product-service:
+    build:
+      context: .
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: product_service
+    container_name: infra-product-service
+    ports:
+      - "8011:8000"
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: product-service
+      SERVICE_NAME: product-service
+    depends_on:
+      - postgres
+      - redis
+      - jaeger
+    <<: *service-common
+
+  order-service:
+    build:
+      context: .
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: order_service
+    container_name: infra-order-service
+    ports:
+      - "8012:8000"
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: order-service
+      SERVICE_NAME: order-service
+    depends_on:
+      - postgres
+      - redis
+      - jaeger
+      - user-service
+      - product-service
+    <<: *service-common
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: payment_service
+    container_name: infra-payment-service
+    ports:
+      - "8013:8000"
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: payment-service
+      SERVICE_NAME: payment-service
+    depends_on:
+      - postgres
+      - redis
+      - jaeger
+    <<: *service-common
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: backend/services/Dockerfile.service
+      args:
+        SERVICE: notification_service
+    container_name: infra-notification-service
+    ports:
+      - "8014:8000"
+    environment:
+      <<: *microservice-env
+      OTEL_SERVICE_NAME: notification-service
+      SERVICE_NAME: notification-service
+    depends_on:
+      - postgres
+      - redis
+      - jaeger
+    <<: *service-common
+
+  # ─── Deployer Service ──────────────────────────────────────────────────────
+  deployer:
+    build:
+      context: .
+      dockerfile: deployer/Dockerfile
+    container_name: infra-deployer
+    ports:
+      - "8020:8020"
+    environment:
+      DATABASE_URL: postgresql://platform:platform@postgres:5432/infra_platform
+      REDIS_URL: redis://redis:6379/0
+      PROMETHEUS_URL: http://prometheus:9090
+      LOCUST_HOST: http://nginx
+      TOXIPROXY_HOST: http://toxiproxy:8474
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./deployer/templates:/app/templates:ro
+      - ./deployer/workdir:/app/workdir
+    depends_on:
+      - postgres
+      - prometheus
+    <<: *service-common
+
+  # ─── Toxiproxy (Chaos Injection) — optional, uncomment if needed ────────
+  # toxiproxy:
+  #   image: ghcr.io/shopify/toxiproxy:2.7.0
+  #   container_name: infra-toxiproxy
+  #   ports:
+  #     - "8474:8474"
+  #     - "21010:21010"
+  #     - "21011:21011"
+  #     - "21012:21012"
+  #     - "21013:21013"
+  #     - "21014:21014"
+  #   <<: *service-common
+
+  # ─── Jaeger Distributed Tracing ───────────────────────────────────────────
+  jaeger:
+    image: jaegertracing/all-in-one:1.52
+    container_name: infra-jaeger
+    ports:
+      - "16686:16686"
+      - "14268:14268"
+      - "4317:4317"
+      - "4318:4318"
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    <<: *service-common
 
   # ─── Prometheus Monitoring ─────────────────────────────────────────────────
   prometheus:
@@ -100,9 +260,7 @@ services:
       - '--web.console.libraries=/etc/prometheus/console_libraries'
       - '--web.console.templates=/etc/prometheus/consoles'
       - '--web.enable-lifecycle'
-    networks:
-      - infra-net
-    restart: unless-stopped
+    <<: *service-common
 
   # ─── NGINX Prometheus Exporter ─────────────────────────────────────────────
   nginx-exporter:
@@ -114,9 +272,7 @@ services:
       - '-nginx.scrape-uri=http://nginx:8080/stub_status'
     depends_on:
       - nginx
-    networks:
-      - infra-net
-    restart: unless-stopped
+    <<: *service-common
 
   # ─── Grafana Dashboard ────────────────────────────────────────────────────
   grafana:
@@ -125,18 +281,16 @@ services:
     ports:
       - "3001:3000"
     environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
       - grafanadata:/var/lib/grafana
     depends_on:
       - prometheus
-    networks:
-      - infra-net
-    restart: unless-stopped
+    <<: *service-common
 
   # ─── Locust Traffic Generator ──────────────────────────────────────────────
   locust:
@@ -149,8 +303,7 @@ services:
     command: -f /mnt/locust/locustfile.py --host http://nginx
     depends_on:
       - nginx
-    networks:
-      - infra-net
+    <<: *service-common
 
 volumes:
   pgdata:

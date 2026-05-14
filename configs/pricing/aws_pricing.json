@@ -1,0 +1,99 @@
+{
+  "version": "2024-01",
+  "regions": {
+    "us-east-1": {
+      "ec2": {
+        "t3.micro":   { "vcpu": 2,  "ram_gb": 1,   "hourly_usd": 0.0104 },
+        "t3.small":   { "vcpu": 2,  "ram_gb": 2,   "hourly_usd": 0.0208 },
+        "t3.medium":  { "vcpu": 2,  "ram_gb": 4,   "hourly_usd": 0.0416 },
+        "t3.large":   { "vcpu": 2,  "ram_gb": 8,   "hourly_usd": 0.0832 },
+        "t3.xlarge":  { "vcpu": 4,  "ram_gb": 16,  "hourly_usd": 0.1664 },
+        "t3.2xlarge": { "vcpu": 8,  "ram_gb": 32,  "hourly_usd": 0.3328 },
+        "m6i.large":  { "vcpu": 2,  "ram_gb": 8,   "hourly_usd": 0.0960 },
+        "m6i.xlarge": { "vcpu": 4,  "ram_gb": 16,  "hourly_usd": 0.1920 },
+        "m6i.2xlarge":{ "vcpu": 8,  "ram_gb": 32,  "hourly_usd": 0.3840 },
+        "m6i.4xlarge":{ "vcpu": 16, "ram_gb": 64,  "hourly_usd": 0.7680 }
+      },
+      "rds_postgres": {
+        "db.t3.micro":   { "vcpu": 2, "ram_gb": 1,  "hourly_usd": 0.0160, "storage_per_gb_month": 0.115 },
+        "db.t3.small":   { "vcpu": 2, "ram_gb": 2,  "hourly_usd": 0.0320, "storage_per_gb_month": 0.115 },
+        "db.t3.medium":  { "vcpu": 2, "ram_gb": 4,  "hourly_usd": 0.0680, "storage_per_gb_month": 0.115 },
+        "db.m6g.large":  { "vcpu": 2, "ram_gb": 8,  "hourly_usd": 0.1640, "storage_per_gb_month": 0.115 },
+        "db.m6g.xlarge": { "vcpu": 4, "ram_gb": 16, "hourly_usd": 0.3280, "storage_per_gb_month": 0.115 }
+      },
+      "elasticache_redis": {
+        "cache.t3.micro":   { "vcpu": 2, "ram_gb": 0.5, "hourly_usd": 0.0170 },
+        "cache.t3.small":   { "vcpu": 2, "ram_gb": 1.4, "hourly_usd": 0.0340 },
+        "cache.t3.medium":  { "vcpu": 2, "ram_gb": 3.1, "hourly_usd": 0.0680 },
+        "cache.m6g.large":  { "vcpu": 2, "ram_gb": 6.4, "hourly_usd": 0.1540 },
+        "cache.m6g.xlarge": { "vcpu": 4, "ram_gb": 12.9,"hourly_usd": 0.3080 }
+      },
+      "alb": {
+        "hourly_usd": 0.0080,
+        "lcu_per_hour_usd": 0.0080,
+        "notes": "Application Load Balancer — charged per LCU"
+      },
+      "cloudfront": {
+        "monthly_request_per_10k_usd": 0.0075,
+        "data_transfer_per_gb_usd": 0.0085
+      },
+      "sqs": {
+        "per_million_requests_usd": 0.40
+      }
+    },
+    "us-west-2": {
+      "ec2": {
+        "t3.micro":   { "vcpu": 2,  "ram_gb": 1,   "hourly_usd": 0.0104 },
+        "t3.small":   { "vcpu": 2,  "ram_gb": 2,   "hourly_usd": 0.0208 },
+        "t3.medium":  { "vcpu": 2,  "ram_gb": 4,   "hourly_usd": 0.0416 },
+        "m6i.large":  { "vcpu": 2,  "ram_gb": 8,   "hourly_usd": 0.0960 },
+        "m6i.xlarge": { "vcpu": 4,  "ram_gb": 16,  "hourly_usd": 0.1920 }
+      },
+      "rds_postgres": {
+        "db.t3.micro":   { "vcpu": 2, "ram_gb": 1,  "hourly_usd": 0.0160, "storage_per_gb_month": 0.115 },
+        "db.m6g.large":  { "vcpu": 2, "ram_gb": 8,  "hourly_usd": 0.1640, "storage_per_gb_month": 0.115 }
+      },
+      "elasticache_redis": {
+        "cache.t3.micro":  { "vcpu": 2, "ram_gb": 0.5, "hourly_usd": 0.0170 },
+        "cache.m6g.large": { "vcpu": 2, "ram_gb": 6.4, "hourly_usd": 0.1540 }
+      },
+      "alb": {
+        "hourly_usd": 0.0080,
+        "lcu_per_hour_usd": 0.0080
+      }
+    },
+    "eu-west-1": {
+      "ec2": {
+        "t3.micro":   { "vcpu": 2,  "ram_gb": 1,   "hourly_usd": 0.0114 },
+        "t3.small":   { "vcpu": 2,  "ram_gb": 2,   "hourly_usd": 0.0228 },
+        "t3.medium":  { "vcpu": 2,  "ram_gb": 4,   "hourly_usd": 0.0456 },
+        "m6i.large":  { "vcpu": 2,  "ram_gb": 8,   "hourly_usd": 0.1060 },
+        "m6i.xlarge": { "vcpu": 4,  "ram_gb": 16,  "hourly_usd": 0.2120 }
+      },
+      "rds_postgres": {
+        "db.t3.micro":  { "vcpu": 2, "ram_gb": 1,  "hourly_usd": 0.0175, "storage_per_gb_month": 0.127 },
+        "db.m6g.large": { "vcpu": 2, "ram_gb": 8,  "hourly_usd": 0.1810, "storage_per_gb_month": 0.127 }
+      },
+      "elasticache_redis": {
+        "cache.t3.micro":  { "vcpu": 2, "ram_gb": 0.5, "hourly_usd": 0.0187 },
+        "cache.m6g.large": { "vcpu": 2, "ram_gb": 6.4, "hourly_usd": 0.1694 }
+      },
+      "alb": {
+        "hourly_usd": 0.0088,
+        "lcu_per_hour_usd": 0.0088
+      }
+    }
+  },
+
+  "component_type_mapping": {
+    "api_gateway":       { "service": "alb" },
+    "load_balancer":     { "service": "alb" },
+    "backend_service":   { "service": "ec2",              "default_instance": "t3.medium" },
+    "service_replica":   { "service": "ec2",              "default_instance": "t3.medium" },
+    "postgresql":        { "service": "rds_postgres",     "default_instance": "db.t3.medium",  "default_storage_gb": 100 },
+    "redis_cache":       { "service": "elasticache_redis","default_instance": "cache.t3.medium" },
+    "message_queue":     { "service": "sqs" },
+    "worker_service":    { "service": "ec2",              "default_instance": "t3.small" },
+    "cdn":               { "service": "cloudfront" }
+  }
+}
