@@ -1,0 +1,163 @@
+version: '3.8'
+
+services:
+  # ─── Backend API Replicas ──────────────────────────────────────────────────
+  backend-1:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: infra-backend-1
+    ports:
+      - "8001:8000"
+    environment:
+      - DATABASE_URL=postgresql://platform:platform@postgres:5432/infra_platform
+      - REDIS_URL=redis://redis:6379/0
+      - PROMETHEUS_URL=http://prometheus:9090
+      - LOG_LEVEL=INFO
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  backend-2:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+    container_name: infra-backend-2
+    ports:
+      - "8002:8000"
+    environment:
+      - DATABASE_URL=postgresql://platform:platform@postgres:5432/infra_platform
+      - REDIS_URL=redis://redis:6379/0
+      - PROMETHEUS_URL=http://prometheus:9090
+      - LOG_LEVEL=INFO
+    depends_on:
+      - postgres
+      - redis
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── NGINX Reverse Proxy / Load Balancer ───────────────────────────────────
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: infra-nginx
+    ports:
+      - "80:80"
+      - "8080:8080"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend-1
+      - backend-2
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── PostgreSQL Database ───────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: infra-postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: platform
+      POSTGRES_DB: infra_platform
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── Redis Cache ───────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: infra-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redisdata:/data
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── Prometheus Monitoring ─────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: infra-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheusdata:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── NGINX Prometheus Exporter ─────────────────────────────────────────────
+  nginx-exporter:
+    image: nginx/nginx-prometheus-exporter:1.0
+    container_name: infra-nginx-exporter
+    ports:
+      - "9113:9113"
+    command:
+      - '-nginx.scrape-uri=http://nginx:8080/stub_status'
+    depends_on:
+      - nginx
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── Grafana Dashboard ────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: infra-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      - prometheus
+    networks:
+      - infra-net
+    restart: unless-stopped
+
+  # ─── Locust Traffic Generator ──────────────────────────────────────────────
+  locust:
+    image: locustio/locust:2.20.0
+    container_name: infra-locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locust:/mnt/locust:ro
+    command: -f /mnt/locust/locustfile.py --host http://nginx
+    depends_on:
+      - nginx
+    networks:
+      - infra-net
+
+volumes:
+  pgdata:
+  redisdata:
+  prometheusdata:
+  grafanadata:
+
+networks:
+  infra-net:
+    driver: bridge

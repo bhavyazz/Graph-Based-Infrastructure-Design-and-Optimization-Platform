@@ -1,0 +1,95 @@
+import React from 'react';
+
+export default function ExplainabilityPanel({ explanations, improvements }) {
+  if (!explanations || explanations.length === 0) {
+    return (
+      <div className="card">
+        <div className="card-header"><h2>💡 Explainability</h2></div>
+        <div className="empty-state">
+          <div className="empty-icon">🔍</div>
+          <h3>No Explanations Yet</h3>
+          <p>Run RL optimization to see why architectural decisions were made.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+      {/* Improvements Summary */}
+      {improvements && (
+        <div className="card">
+          <div className="card-header">
+            <h2>📊 Optimization Results</h2>
+            <span className="tag tag-green">Completed</span>
+          </div>
+          <div className="card-body">
+            <div className="stats-grid">
+              <div className="stat-card">
+                <div className="stat-icon green">⏱️</div>
+                <div className="stat-value">
+                  {improvements.latency_reduction_pct > 0 ? '-' : '+'}
+                  {Math.abs(improvements.latency_reduction_pct).toFixed(1)}%
+                </div>
+                <div className="stat-label">Latency Change</div>
+                <div className={`stat-change ${improvements.latency_reduction_pct > 0 ? 'positive' : 'negative'}`}>
+                  {improvements.latency_reduction_pct > 0 ? '↓ Reduced' : '↑ Increased'}
+                </div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon orange">💰</div>
+                <div className="stat-value">
+                  {improvements.cost_change_pct > 0 ? '+' : ''}
+                  {improvements.cost_change_pct.toFixed(1)}%
+                </div>
+                <div className="stat-label">Cost Change</div>
+                <div className={`stat-change ${improvements.cost_change_pct <= 0 ? 'positive' : 'negative'}`}>
+                  {improvements.cost_change_pct <= 0 ? '↓ Savings' : '↑ Increase'}
+                </div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon cyan">✅</div>
+                <div className="stat-value">
+                  {improvements.reliability_improvement >= 0 ? '+' : ''}
+                  {(improvements.reliability_improvement * 100).toFixed(3)}%
+                </div>
+                <div className="stat-label">Reliability Δ</div>
+              </div>
+              <div className="stat-card">
+                <div className="stat-icon purple">📈</div>
+                <div className="stat-value">
+                  {improvements.scalability_improvement >= 0 ? '+' : ''}
+                  {(improvements.scalability_improvement * 100).toFixed(1)}%
+                </div>
+                <div className="stat-label">Scalability Δ</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Explanations */}
+      <div className="card">
+        <div className="card-header">
+          <h2>💡 Decision Explanations</h2>
+          <span className="tag tag-blue">{explanations.length} decisions</span>
+        </div>
+        <div className="card-body">
+          {explanations.map((exp, idx) => (
+            <div key={idx} className="explanation-item">
+              <div className="explanation-action">
+                Step {exp.step} — {exp.action?.replace(/_/g, ' ')}
+              </div>
+              <div className="explanation-text">{exp.explanation}</div>
+              <div className="explanation-confidence">
+                Reward: <span style={{ color: exp.reward >= 0 ? 'var(--color-accent-green)' : 'var(--color-accent-red)' }}>
+                  {exp.reward?.toFixed(4)}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
