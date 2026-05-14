@@ -24,7 +24,6 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [constraints, setConstraints] = useState(null);
 
-  // Generate architectures
   const handleGenerate = useCallback(async (newConstraints, numCandidates) => {
     setLoading(true);
     setConstraints(newConstraints);
@@ -33,7 +32,6 @@ function App() {
       setArchitectures(result.architectures);
       if (result.architectures.length > 0) {
         setSelectedArch(result.architectures[0]);
-        // Auto-simulate first architecture
         const simResult = await api.simulateArchitecture(result.architectures[0].id);
         setSimResults({ [result.architectures[0].id]: simResult });
       }
@@ -46,7 +44,6 @@ function App() {
     }
   }, []);
 
-  // Run simulation
   const handleSimulation = useCallback(async (archId, scenario) => {
     try {
       const result = await api.runSimulation(archId, scenario);
@@ -57,7 +54,6 @@ function App() {
     }
   }, []);
 
-  // Run RL optimization
   const handleOptimize = useCallback(async () => {
     if (!selectedArch || !constraints) {
       alert('Please generate architectures first');
@@ -69,18 +65,15 @@ function App() {
       setTrainingSession(result);
       setEpisodeRewards(result.episode_rewards);
 
-      // Get full session details
       const session = await api.getSession(result.session_id);
       setTrainingData(session.training_history);
       setExplanations(session.explanations);
       setImprovements(session.improvements);
 
-      // Get optimized architecture
       const optArch = await api.getArchitecture(result.optimized_architecture_id);
       setOptimizedArch(optArch);
       setArchitectures((prev) => [...prev, optArch]);
 
-      // Simulate optimized
       const optSim = await api.simulateArchitecture(result.optimized_architecture_id);
       setSimResults((prev) => ({ ...prev, [result.optimized_architecture_id]: optSim }));
 
@@ -93,7 +86,6 @@ function App() {
     }
   }, [selectedArch, constraints]);
 
-  // Simulate canary deployment
   const handleSimulateCanary = useCallback(async (archId) => {
     try {
       return await api.simulateCanary(archId);
@@ -102,17 +94,10 @@ function App() {
     }
   }, []);
 
-  // Render active panel
   const renderPanel = () => {
     switch (activePanel) {
       case 'dashboard':
-        return (
-          <Dashboard
-            architectures={architectures}
-            simResults={simResults}
-            trainingSession={trainingSession}
-          />
-        );
+        return <Dashboard architectures={architectures} simResults={simResults} trainingSession={trainingSession} />;
 
       case 'constraints':
         return (
@@ -132,83 +117,63 @@ function App() {
               <h1>Generated Architectures</h1>
               <p>Select an architecture to view, simulate, or optimize</p>
             </div>
-
             {architectures.length === 0 ? (
               <div className="card">
                 <div className="empty-state">
-                  <div className="empty-icon">🏗️</div>
+                  <div className="empty-icon" style={{ fontSize: '2rem', opacity: 0.15, fontWeight: 900 }}>ARCH</div>
                   <h3>No Architectures Generated</h3>
                   <p>Go to Constraints panel to define requirements and generate architectures.</p>
-                  <button className="btn btn-primary" onClick={() => setActivePanel('constraints')}>
-                    ⚙️ Set Constraints
-                  </button>
+                  <button className="btn btn-primary" onClick={() => setActivePanel('constraints')}>Set Constraints</button>
                 </div>
               </div>
             ) : (
               <div>
-                <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-6)', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', flexWrap: 'wrap' }}>
                   {architectures.map((arch) => (
                     <button
                       key={arch.id}
                       className={`btn ${selectedArch?.id === arch.id ? 'btn-primary' : 'btn-secondary'}`}
                       onClick={() => {
                         setSelectedArch(arch);
-                        if (!simResults[arch.id]) {
-                          handleSimulation(arch.id, 'normal');
-                        }
+                        if (!simResults[arch.id]) handleSimulation(arch.id, 'normal');
                       }}
                     >
                       {arch.name} ({arch.nodes?.length} nodes)
                     </button>
                   ))}
                 </div>
-
                 {selectedArch && (
-                  <div style={{ display: 'flex', gap: 'var(--space-3)', marginBottom: 'var(--space-6)' }}>
-                    <button
-                      className="btn btn-success"
-                      onClick={handleOptimize}
-                      disabled={loading}
-                    >
-                      {loading ? (
-                        <span className="loading-spinner"><span className="spinner"></span> Optimizing...</span>
-                      ) : '🧠 Run RL Optimization'}
+                  <div style={{ marginBottom: '20px' }}>
+                    <button className="btn btn-success" onClick={handleOptimize} disabled={loading}>
+                      {loading ? (<span className="loading-spinner"><span className="spinner"></span> Optimizing...</span>) : 'Run RL Optimization'}
                     </button>
                   </div>
                 )}
-
-                {/* Architecture details */}
                 {selectedArch && (
-                  <div className="card" style={{ marginBottom: 'var(--space-6)' }}>
+                  <div className="card" style={{ marginBottom: '16px' }}>
                     <div className="card-header">
-                      <h2>📋 {selectedArch.name}</h2>
-                      <span className="tag tag-purple">
-                        {selectedArch.metadata?.complexity_tier || 'standard'}
-                      </span>
+                      <h2>{selectedArch.name}</h2>
+                      <span className="tag tag-purple">{selectedArch.metadata?.complexity_tier || 'standard'}</span>
                     </div>
                     <div className="card-body">
                       <div className="stats-grid">
                         <div className="stat-card">
-                          <div className="stat-icon blue">🔗</div>
+                          <div className="stat-icon blue" style={{ fontSize: '0.7rem', fontWeight: 800 }}>ND</div>
                           <div className="stat-value">{selectedArch.nodes?.length}</div>
                           <div className="stat-label">Nodes</div>
                         </div>
                         <div className="stat-card">
-                          <div className="stat-icon purple">📡</div>
+                          <div className="stat-icon purple" style={{ fontSize: '0.7rem', fontWeight: 800 }}>ED</div>
                           <div className="stat-value">{selectedArch.edges?.length}</div>
                           <div className="stat-label">Edges</div>
                         </div>
                         <div className="stat-card">
-                          <div className="stat-icon orange">💰</div>
-                          <div className="stat-value">
-                            ${selectedArch.metadata?.total_monthly_cost?.toFixed(0) || '—'}
-                          </div>
+                          <div className="stat-icon orange" style={{ fontSize: '0.7rem', fontWeight: 800 }}>$$</div>
+                          <div className="stat-value">${selectedArch.metadata?.total_monthly_cost?.toFixed(0) || '--'}</div>
                           <div className="stat-label">Monthly Cost</div>
                         </div>
                       </div>
-
-                      {/* Component list */}
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)', marginTop: 'var(--space-4)' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '16px' }}>
                         {selectedArch.nodes?.map((node) => (
                           <span key={node.id} className={`tag tag-${
                             node.component_type === 'postgresql' ? 'green' :
@@ -216,9 +181,7 @@ function App() {
                             node.component_type === 'load_balancer' ? 'purple' :
                             node.component_type === 'message_queue' ? 'orange' :
                             node.component_type === 'api_gateway' ? 'blue' : 'cyan'
-                          }`}>
-                            {node.label}
-                          </span>
+                          }`}>{node.label}</span>
                         ))}
                       </div>
                     </div>
@@ -237,13 +200,9 @@ function App() {
               <p>Interactive topology visualization of the selected architecture</p>
             </div>
             {architectures.length > 1 && (
-              <div style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-4)', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: '6px', marginBottom: '16px', flexWrap: 'wrap' }}>
                 {architectures.map((arch) => (
-                  <button
-                    key={arch.id}
-                    className={`btn btn-sm ${selectedArch?.id === arch.id ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => setSelectedArch(arch)}
-                  >
+                  <button key={arch.id} className={`btn btn-sm ${selectedArch?.id === arch.id ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setSelectedArch(arch)}>
                     {arch.name}
                   </button>
                 ))}
@@ -261,11 +220,9 @@ function App() {
               <p>Reinforcement Learning optimization progress and convergence</p>
             </div>
             {!trainingSession && selectedArch && (
-              <div style={{ marginBottom: 'var(--space-6)' }}>
+              <div style={{ marginBottom: '20px' }}>
                 <button className="btn btn-primary" onClick={handleOptimize} disabled={loading}>
-                  {loading ? (
-                    <span className="loading-spinner"><span className="spinner"></span> Training...</span>
-                  ) : '🧠 Start RL Training'}
+                  {loading ? (<span className="loading-spinner"><span className="spinner"></span> Training...</span>) : 'Start RL Training'}
                 </button>
               </div>
             )}
@@ -280,11 +237,7 @@ function App() {
               <h1>Infrastructure Simulator</h1>
               <p>Test architectures under various traffic and failure scenarios</p>
             </div>
-            <SimulatorPanel
-              architecture={selectedArch}
-              simResult={selectedArch ? simResults[selectedArch.id] : null}
-              onRunSimulation={handleSimulation}
-            />
+            <SimulatorPanel architecture={selectedArch} simResult={selectedArch ? simResults[selectedArch.id] : null} onRunSimulation={handleSimulation} />
           </div>
         );
 
@@ -306,10 +259,7 @@ function App() {
               <h1>Deployment Management</h1>
               <p>Canary deployment with staged rollout and auto-rollback</p>
             </div>
-            <DeploymentStatus
-              architecture={optimizedArch || selectedArch}
-              onSimulateCanary={handleSimulateCanary}
-            />
+            <DeploymentStatus architecture={optimizedArch || selectedArch} onSimulateCanary={handleSimulateCanary} />
           </div>
         );
 
@@ -320,52 +270,47 @@ function App() {
               <h1>Monitoring Pipeline</h1>
               <p>Real-time infrastructure metrics and simulator calibration</p>
             </div>
-            <div className="grid-2">
+            <div className="grid-3">
               <div className="card">
-                <div className="card-header"><h2>📡 Prometheus</h2></div>
+                <div className="card-header"><h2>Prometheus</h2></div>
                 <div className="card-body">
-                  <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)', marginBottom: 'var(--space-4)' }}>
-                    Scrapes metrics from NGINX, backend services, and containers.
-                    Monitors latency, throughput, error rates, and resource usage.
+                  <p style={{ color: '#6b7280', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.6 }}>
+                    Scrapes metrics from NGINX, backend services, and containers. Monitors latency, throughput, and error rates.
                   </p>
-                  <a href="http://localhost:9090" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
-                    🔍 Open Prometheus
-                  </a>
+                  <a href="http://localhost:9090" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Open Prometheus</a>
                 </div>
               </div>
               <div className="card">
-                <div className="card-header"><h2>📊 Grafana</h2></div>
+                <div className="card-header"><h2>Grafana</h2></div>
                 <div className="card-body">
-                  <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)', marginBottom: 'var(--space-4)' }}>
-                    Real-time dashboards for infrastructure monitoring.
-                    Visualizes all Prometheus metrics with customizable panels.
+                  <p style={{ color: '#6b7280', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.6 }}>
+                    Real-time dashboards for infrastructure monitoring. Visualizes all Prometheus metrics with customizable panels.
                   </p>
-                  <a href="http://localhost:3001" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
-                    📊 Open Grafana
-                  </a>
+                  <a href="http://localhost:3001" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Open Grafana</a>
+                </div>
+              </div>
+              <div className="card">
+                <div className="card-header"><h2>Locust Traffic Simulator</h2></div>
+                <div className="card-body">
+                  <p style={{ color: '#6b7280', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.6 }}>
+                    Generate simulated e-commerce traffic to stress-test the infrastructure. Set users and spawn rate to start.
+                  </p>
+                  <a href="http://localhost:8089" target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Open Locust</a>
                 </div>
               </div>
             </div>
-            <div className="card" style={{ marginTop: 'var(--space-6)' }}>
-              <div className="card-header"><h2>🔄 Simulator Calibration</h2></div>
+            <div className="card" style={{ marginTop: '16px' }}>
+              <div className="card-header"><h2>Simulator Calibration</h2></div>
               <div className="card-body">
-                <p style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)', marginBottom: 'var(--space-4)' }}>
-                  The calibration loop compares simulator predictions with real-world metrics,
-                  detects mismatches, and updates simulator parameters for improved accuracy.
+                <p style={{ color: '#6b7280', fontSize: '0.85rem', marginBottom: '16px', lineHeight: 1.6 }}>
+                  The calibration loop compares simulator predictions with real-world metrics, detects mismatches, and updates simulator parameters for improved accuracy.
                 </p>
-                <button
-                  className="btn btn-primary"
-                  onClick={async () => {
-                    try {
-                      const result = await api.calibrateSimulator();
-                      alert(`Calibration complete: ${result.calibration_results?.length || 0} parameters updated`);
-                    } catch (err) {
-                      alert('Calibration failed: ' + err.message);
-                    }
-                  }}
-                >
-                  🔄 Run Calibration
-                </button>
+                <button className="btn btn-primary" onClick={async () => {
+                  try {
+                    const result = await api.calibrateSimulator();
+                    alert(`Calibration complete: ${result.calibration_results?.length || 0} parameters updated`);
+                  } catch (err) { alert('Calibration failed: ' + err.message); }
+                }}>Run Calibration</button>
               </div>
             </div>
           </div>
@@ -391,7 +336,9 @@ function App() {
     <div className="app-layout">
       <Sidebar activePanel={activePanel} onPanelChange={setActivePanel} />
       <main className="main-content">
-        {renderPanel()}
+        <div className="page-container">
+          {renderPanel()}
+        </div>
       </main>
     </div>
   );

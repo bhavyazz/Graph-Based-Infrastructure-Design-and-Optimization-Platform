@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   Graph Visualization Styles
+   Graph Visualization — Clean Minimal
    ═══════════════════════════════════════════════════════════════════════════ */
 
 .graph-container {
   width: 100%;
-  height: 500px;
-  background: var(--color-bg-secondary);
+  height: 520px;
+  background: var(--color-bg-white);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
   position: relative;
@@ -13,100 +13,93 @@
 }
 
 .graph-container .react-flow__background {
-  background: var(--color-bg-secondary) !important;
+  background: var(--color-bg-white) !important;
 }
 
 /* Custom Node Styles */
 .arch-node {
-  padding: 12px 16px;
+  padding: 14px 18px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
+  border: 2px solid var(--color-border);
+  background: var(--color-bg-white);
   min-width: 140px;
   text-align: center;
   font-family: var(--font-family);
-  transition: all var(--transition-base);
+  transition: all 200ms ease;
   cursor: pointer;
-  position: relative;
 }
 
 .arch-node:hover {
-  transform: scale(1.05);
+  transform: scale(1.04);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
   z-index: 10;
 }
 
+.arch-node .node-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: white;
+}
+
 .arch-node .node-label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-text-primary);
-  margin-bottom: 4px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-text);
+  margin-bottom: 2px;
 }
 
 .arch-node .node-type {
-  font-size: var(--font-size-xs);
-  color: var(--color-text-secondary);
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.8px;
+  font-weight: 600;
 }
 
 .arch-node .node-metrics {
   margin-top: 6px;
-  font-size: var(--font-size-xs);
-  color: var(--color-text-muted);
+  font-size: 0.68rem;
+  color: var(--color-text-secondary);
   font-family: var(--font-mono);
 }
 
-/* Node type colors */
-.arch-node.api_gateway {
-  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.05));
-  border-color: rgba(59, 130, 246, 0.4);
-  box-shadow: 0 0 12px rgba(59, 130, 246, 0.15);
-}
+/* Node type colors — subtle left border approach */
+.arch-node.api_gateway { border-color: #3b82f6; }
+.arch-node.api_gateway .node-icon { background: #3b82f6; }
 
-.arch-node.load_balancer {
-  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.05));
-  border-color: rgba(139, 92, 246, 0.4);
-  box-shadow: 0 0 12px rgba(139, 92, 246, 0.15);
-}
+.arch-node.load_balancer { border-color: #8b5cf6; }
+.arch-node.load_balancer .node-icon { background: #8b5cf6; }
 
-.arch-node.backend_service, .arch-node.service_replica {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(6, 182, 212, 0.05));
-  border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 0 12px rgba(6, 182, 212, 0.15);
-}
+.arch-node.backend_service,
+.arch-node.service_replica { border-color: #06b6d4; }
+.arch-node.backend_service .node-icon,
+.arch-node.service_replica .node-icon { background: #06b6d4; }
 
-.arch-node.postgresql {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.05));
-  border-color: rgba(16, 185, 129, 0.4);
-  box-shadow: 0 0 12px rgba(16, 185, 129, 0.15);
-}
+.arch-node.postgresql { border-color: #10b981; }
+.arch-node.postgresql .node-icon { background: #10b981; }
 
-.arch-node.redis_cache {
-  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(239, 68, 68, 0.05));
-  border-color: rgba(239, 68, 68, 0.4);
-  box-shadow: 0 0 12px rgba(239, 68, 68, 0.15);
-}
+.arch-node.redis_cache { border-color: #ef4444; }
+.arch-node.redis_cache .node-icon { background: #ef4444; }
 
-.arch-node.message_queue {
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(245, 158, 11, 0.05));
-  border-color: rgba(245, 158, 11, 0.4);
-  box-shadow: 0 0 12px rgba(245, 158, 11, 0.15);
-}
+.arch-node.message_queue { border-color: #f59e0b; }
+.arch-node.message_queue .node-icon { background: #f59e0b; }
 
-.arch-node.worker_service {
-  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(236, 72, 153, 0.05));
-  border-color: rgba(236, 72, 153, 0.4);
-  box-shadow: 0 0 12px rgba(236, 72, 153, 0.15);
-}
+.arch-node.worker_service { border-color: #ec4899; }
+.arch-node.worker_service .node-icon { background: #ec4899; }
 
-.arch-node.cdn {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(99, 102, 241, 0.05));
-  border-color: rgba(99, 102, 241, 0.4);
-  box-shadow: 0 0 12px rgba(99, 102, 241, 0.15);
-}
+.arch-node.cdn { border-color: #6366f1; }
+.arch-node.cdn .node-icon { background: #6366f1; }
 
 /* Edge styles */
 .react-flow__edge-path {
-  stroke: rgba(99, 115, 171, 0.4) !important;
+  stroke: #d1d5db !important;
   stroke-width: 2 !important;
 }
 
@@ -121,25 +114,25 @@
 
 /* Controls */
 .react-flow__controls {
-  bottom: 10px !important;
-  left: 10px !important;
+  bottom: 12px !important;
+  left: 12px !important;
 }
 
 .react-flow__controls-button {
-  background: var(--color-bg-card) !important;
+  background: var(--color-bg-white) !important;
   border: 1px solid var(--color-border) !important;
   color: var(--color-text-secondary) !important;
-  border-radius: var(--radius-sm) !important;
+  border-radius: 8px !important;
 }
 
 .react-flow__controls-button:hover {
-  background: var(--color-bg-elevated) !important;
-  color: var(--color-text-primary) !important;
+  background: var(--color-bg-muted) !important;
+  color: var(--color-text) !important;
 }
 
 /* Minimap */
 .react-flow__minimap {
-  background: var(--color-bg-card) !important;
+  background: var(--color-bg-white) !important;
   border: 1px solid var(--color-border) !important;
   border-radius: var(--radius-md) !important;
 }
@@ -148,19 +141,20 @@
 .graph-legend {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--color-bg-input);
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--color-bg-subtle);
   border-radius: var(--radius-md);
-  margin-top: var(--space-4);
+  margin-top: 12px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  font-size: var(--font-size-xs);
+  gap: 6px;
+  font-size: 0.72rem;
   color: var(--color-text-secondary);
+  font-weight: 500;
 }
 
 .legend-dot {

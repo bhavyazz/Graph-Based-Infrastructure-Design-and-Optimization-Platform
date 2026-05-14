@@ -18,20 +18,16 @@ export default function Dashboard({ architectures, simResults, trainingSession }
     <div>
       <div className="page-header">
         <h1>Infrastructure Optimization Platform</h1>
-        <p>
-          Graph-Based Architecture Design with GNN Embeddings & Multi-Objective RL
+        <p style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          Graph-Based Architecture Design with GNN Embeddings and Multi-Objective RL
           <span style={{
-            marginLeft: '12px',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            fontSize: 'var(--font-size-xs)',
-            color: serverStatus === 'connected' ? 'var(--color-accent-green)' : 'var(--color-accent-red)',
+            display: 'inline-flex', alignItems: 'center', gap: '5px',
+            fontSize: '0.72rem', fontWeight: 600,
+            color: serverStatus === 'connected' ? '#059669' : '#dc2626',
           }}>
             <span style={{
-              width: 8, height: 8, borderRadius: '50%',
-              background: serverStatus === 'connected' ? 'var(--color-accent-green)' : 'var(--color-accent-red)',
-              animation: serverStatus === 'connected' ? 'none' : 'pulse 2s infinite',
+              width: 7, height: 7, borderRadius: '50%',
+              background: serverStatus === 'connected' ? '#059669' : '#dc2626',
             }}></span>
             {serverStatus === 'connected' ? 'Backend Connected' :
              serverStatus === 'checking' ? 'Connecting...' : 'Backend Offline'}
@@ -39,98 +35,82 @@ export default function Dashboard({ architectures, simResults, trainingSession }
         </p>
       </div>
 
-      {/* Quick Stats */}
       <div className="stats-grid">
         <div className="stat-card">
-          <div className="stat-icon blue">🏗️</div>
+          <div className="stat-icon blue" style={{ fontSize: '0.7rem', fontWeight: 800 }}>AR</div>
           <div className="stat-value">{architectures.length}</div>
           <div className="stat-label">Architectures</div>
         </div>
         <div className="stat-card">
-          <div className="stat-icon purple">🔗</div>
+          <div className="stat-icon purple" style={{ fontSize: '0.7rem', fontWeight: 800 }}>ND</div>
           <div className="stat-value">{totalNodes}</div>
           <div className="stat-label">Total Nodes</div>
         </div>
         <div className="stat-card">
-          <div className="stat-icon cyan">📡</div>
+          <div className="stat-icon cyan" style={{ fontSize: '0.7rem', fontWeight: 800 }}>ED</div>
           <div className="stat-value">{totalEdges}</div>
           <div className="stat-label">Total Edges</div>
         </div>
         <div className="stat-card">
-          <div className="stat-icon green">🧠</div>
-          <div className="stat-value">{trainingSession ? '✓' : '—'}</div>
+          <div className="stat-icon green" style={{ fontSize: '0.7rem', fontWeight: 800 }}>RL</div>
+          <div className="stat-value">{trainingSession ? 'Done' : '--'}</div>
           <div className="stat-label">RL Training</div>
         </div>
       </div>
 
       <div className="grid-2">
-        {/* System Overview */}
         <div className="card">
-          <div className="card-header">
-            <h2>🔬 System Overview</h2>
-          </div>
+          <div className="card-header"><h2>System Modules</h2></div>
           <div className="card-body">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {[
-                { label: 'Graph Generator', desc: 'Generates valid architectures from constraints', icon: '🏗️', status: 'active' },
-                { label: 'GNN Encoder', desc: 'Graph Neural Network embeddings (GCN/GAT/SAGE)', icon: '🧬', status: 'active' },
-                { label: 'RL Optimizer', desc: 'Multi-objective reinforcement learning', icon: '🧠', status: 'active' },
-                { label: 'Simulator', desc: 'Distributed system performance estimation', icon: '🧪', status: 'active' },
-                { label: 'Deployment', desc: 'Canary deployment with auto-rollback', icon: '🚀', status: 'ready' },
-                { label: 'Monitoring', desc: 'Prometheus + Grafana metrics pipeline', icon: '📡', status: 'ready' },
-                { label: 'Calibration', desc: 'Simulator-reality feedback loop', icon: '🔄', status: 'ready' },
+                { label: 'Graph Generator', desc: 'Generates valid architectures from constraints', status: 'active' },
+                { label: 'GNN Encoder', desc: 'Graph Neural Network embeddings (GCN/GAT/SAGE)', status: 'active' },
+                { label: 'RL Optimizer', desc: 'Multi-objective reinforcement learning', status: 'active' },
+                { label: 'Simulator', desc: 'Distributed system performance estimation', status: 'active' },
+                { label: 'Deployment', desc: 'Canary deployment with auto-rollback', status: 'ready' },
+                { label: 'Monitoring', desc: 'Prometheus + Grafana metrics pipeline', status: 'ready' },
+                { label: 'Calibration', desc: 'Simulator-reality feedback loop', status: 'ready' },
               ].map((item) => (
                 <div key={item.label} style={{
-                  display: 'flex', alignItems: 'center', gap: 'var(--space-3)',
-                  padding: 'var(--space-3)', background: 'var(--color-bg-input)',
-                  borderRadius: 'var(--radius-md)',
+                  display: 'flex', alignItems: 'center', gap: '12px',
+                  padding: '10px 14px', background: '#f9fafb', borderRadius: '10px',
                 }}>
-                  <span style={{ fontSize: '1.2rem' }}>{item.icon}</span>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 'var(--font-size-sm)', fontWeight: 600, color: 'var(--color-text-primary)' }}>
-                      {item.label}
-                    </div>
-                    <div style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
-                      {item.desc}
-                    </div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#111827' }}>{item.label}</div>
+                    <div style={{ fontSize: '0.7rem', color: '#9ca3af', marginTop: '1px' }}>{item.desc}</div>
                   </div>
-                  <span className={`tag ${item.status === 'active' ? 'tag-green' : 'tag-blue'}`}>
-                    {item.status}
-                  </span>
+                  <span className={`tag ${item.status === 'active' ? 'tag-green' : 'tag-blue'}`}>{item.status}</span>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Latest Simulation */}
         <div className="card">
-          <div className="card-header">
-            <h2>📊 Latest Metrics</h2>
-          </div>
+          <div className="card-header"><h2>Latest Metrics</h2></div>
           <div className="card-body">
             {latestSim ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {[
-                  { label: 'Avg Latency', value: `${latestSim.avg_latency_ms?.toFixed(1)}ms`, color: 'var(--color-accent-blue)' },
-                  { label: 'P99 Latency', value: `${latestSim.p99_latency_ms?.toFixed(1)}ms`, color: 'var(--color-accent-purple)' },
-                  { label: 'Throughput', value: `${latestSim.throughput_rps?.toFixed(0)} RPS`, color: 'var(--color-accent-cyan)' },
-                  { label: 'Reliability', value: `${(latestSim.reliability * 100)?.toFixed(2)}%`, color: 'var(--color-accent-green)' },
-                  { label: 'Monthly Cost', value: `$${latestSim.total_cost_monthly?.toFixed(0)}`, color: 'var(--color-accent-orange)' },
+                  { label: 'Avg Latency', value: `${latestSim.avg_latency_ms?.toFixed(1)}ms`, color: '#3b82f6' },
+                  { label: 'P99 Latency', value: `${latestSim.p99_latency_ms?.toFixed(1)}ms`, color: '#8b5cf6' },
+                  { label: 'Throughput', value: `${latestSim.throughput_rps?.toFixed(0)} RPS`, color: '#06b6d4' },
+                  { label: 'Reliability', value: `${(latestSim.reliability * 100)?.toFixed(2)}%`, color: '#059669' },
+                  { label: 'Monthly Cost', value: `$${latestSim.total_cost_monthly?.toFixed(0)}`, color: '#d97706' },
                 ].map((m) => (
                   <div key={m.label} style={{
                     display: 'flex', justifyContent: 'space-between',
-                    padding: 'var(--space-3)', background: 'var(--color-bg-input)',
-                    borderRadius: 'var(--radius-md)',
+                    padding: '10px 14px', background: '#f9fafb', borderRadius: '10px',
                   }}>
-                    <span style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--font-size-sm)' }}>{m.label}</span>
-                    <span style={{ color: m.color, fontFamily: 'var(--font-mono)', fontWeight: 600 }}>{m.value}</span>
+                    <span style={{ color: '#6b7280', fontSize: '0.82rem' }}>{m.label}</span>
+                    <span style={{ color: m.color, fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: '0.85rem' }}>{m.value}</span>
                   </div>
                 ))}
               </div>
             ) : (
-              <div className="empty-state" style={{ padding: 'var(--space-8)' }}>
-                <div className="empty-icon">📊</div>
+              <div className="empty-state" style={{ padding: '32px' }}>
+                <div className="empty-icon" style={{ fontSize: '1.5rem', opacity: 0.15, fontWeight: 900 }}>DATA</div>
                 <h3>No Simulation Data</h3>
                 <p>Generate and simulate an architecture to see metrics here.</p>
               </div>
@@ -139,16 +119,10 @@ export default function Dashboard({ architectures, simResults, trainingSession }
         </div>
       </div>
 
-      {/* Research Methodology */}
-      <div className="card" style={{ marginTop: 'var(--space-6)' }}>
-        <div className="card-header">
-          <h2>🔬 Research Methodology</h2>
-        </div>
+      <div className="card" style={{ marginTop: '16px' }}>
+        <div className="card-header"><h2>Research Methodology</h2></div>
         <div className="card-body">
-          <div style={{
-            display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
-            gap: 'var(--space-4)',
-          }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
             {[
               { step: '1', title: 'Constraint Input', desc: 'User defines traffic, latency, budget, and reliability requirements' },
               { step: '2', title: 'Graph Generation', desc: 'Rule-based heuristics generate valid architecture graph candidates' },
@@ -158,25 +132,17 @@ export default function Dashboard({ architectures, simResults, trainingSession }
               { step: '6', title: 'Calibration', desc: 'Real-world feedback updates simulator for continuous improvement' },
             ].map((item) => (
               <div key={item.step} style={{
-                padding: 'var(--space-4)', background: 'var(--color-bg-input)',
-                borderRadius: 'var(--radius-md)', position: 'relative',
+                padding: '16px', background: '#f9fafb', borderRadius: '12px', position: 'relative',
               }}>
                 <div style={{
-                  position: 'absolute', top: '-8px', left: '12px',
-                  background: 'var(--gradient-primary)', color: 'white',
-                  width: '24px', height: '24px', borderRadius: '50%',
+                  position: 'absolute', top: '-6px', left: '12px',
+                  background: '#111827', color: 'white',
+                  width: '22px', height: '22px', borderRadius: '50%',
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: '12px', fontWeight: 700,
+                  fontSize: '0.68rem', fontWeight: 800,
                 }}>{item.step}</div>
-                <div style={{
-                  fontSize: 'var(--font-size-sm)', fontWeight: 600,
-                  color: 'var(--color-text-primary)', marginTop: 'var(--space-2)',
-                  marginBottom: 'var(--space-1)',
-                }}>{item.title}</div>
-                <div style={{
-                  fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)',
-                  lineHeight: 'var(--line-height-relaxed)',
-                }}>{item.desc}</div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#111827', marginTop: '6px', marginBottom: '4px' }}>{item.title}</div>
+                <div style={{ fontSize: '0.72rem', color: '#9ca3af', lineHeight: 1.5 }}>{item.desc}</div>
               </div>
             ))}
           </div>

@@ -20,33 +20,30 @@ const NODE_COLORS = {
   cdn: '#6366f1',
 };
 
-const NODE_ICONS = {
-  api_gateway: '🌐',
-  load_balancer: '⚖️',
-  backend_service: '🖥️',
-  service_replica: '📋',
-  postgresql: '🐘',
-  redis_cache: '⚡',
-  message_queue: '📨',
-  worker_service: '⚙️',
-  cdn: '🌍',
+const NODE_ABBR = {
+  api_gateway: 'GW',
+  load_balancer: 'LB',
+  backend_service: 'SV',
+  service_replica: 'RP',
+  postgresql: 'PG',
+  redis_cache: 'RD',
+  message_queue: 'MQ',
+  worker_service: 'WK',
+  cdn: 'CD',
 };
 
 function ArchitectureNode({ data }) {
   const color = NODE_COLORS[data.component_type] || '#6b7280';
   return (
-    <div
-      className={`arch-node ${data.component_type}`}
-      style={{ borderColor: `${color}66` }}
-    >
-      <div style={{ fontSize: '1.2rem', marginBottom: '4px' }}>
-        {NODE_ICONS[data.component_type] || '📦'}
+    <div className={`arch-node ${data.component_type}`}>
+      <div className="node-icon" style={{ background: color }}>
+        {NODE_ABBR[data.component_type] || '??'}
       </div>
       <div className="node-label">{data.label}</div>
       <div className="node-type">{data.component_type?.replace(/_/g, ' ')}</div>
       {data.metadata && (
         <div className="node-metrics">
-          {data.metadata.latency_ms?.toFixed(0)}ms · {data.metadata.replicas}x
+          {data.metadata.latency_ms?.toFixed(0)}ms
         </div>
       )}
     </div>
@@ -55,25 +52,19 @@ function ArchitectureNode({ data }) {
 
 const nodeTypes = { archNode: ArchitectureNode };
 
-export default function GraphViewer({ architecture, onNodeClick }) {
+export default function GraphViewer({ architecture }) {
   const flowNodes = useMemo(() => {
     if (!architecture?.nodes) return [];
-
     return architecture.nodes.map((node, idx) => ({
       id: node.id,
       type: 'archNode',
       position: node.position || { x: 200 + (idx % 4) * 220, y: Math.floor(idx / 4) * 160 },
-      data: {
-        label: node.label,
-        component_type: node.component_type,
-        metadata: node.metadata,
-      },
+      data: { label: node.label, component_type: node.component_type, metadata: node.metadata },
     }));
   }, [architecture]);
 
   const flowEdges = useMemo(() => {
     if (!architecture?.edges) return [];
-
     return architecture.edges.map((edge, idx) => ({
       id: `edge-${idx}`,
       source: edge.source,
@@ -82,13 +73,12 @@ export default function GraphViewer({ architecture, onNodeClick }) {
       style: {
         stroke: edge.edge_type === 'replication' ? '#10b981' :
                 edge.edge_type === 'async_queue' ? '#f59e0b' :
-                edge.edge_type === 'cache_read' ? '#ef4444' :
-                'rgba(99, 115, 171, 0.4)',
+                edge.edge_type === 'cache_read' ? '#ef4444' : '#d1d5db',
         strokeWidth: 2,
       },
       label: edge.edge_type?.replace(/_/g, ' '),
-      labelStyle: { fill: '#8b93b0', fontSize: 10 },
-      labelBgStyle: { fill: '#1a1f35', fillOpacity: 0.8 },
+      labelStyle: { fill: '#9ca3af', fontSize: 10 },
+      labelBgStyle: { fill: '#ffffff', fillOpacity: 0.9 },
       labelBgPadding: [4, 4],
     }));
   }, [architecture]);
@@ -96,7 +86,6 @@ export default function GraphViewer({ architecture, onNodeClick }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(flowNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(flowEdges);
 
-  // Update when architecture changes
   React.useEffect(() => {
     setNodes(flowNodes);
     setEdges(flowEdges);
@@ -105,11 +94,9 @@ export default function GraphViewer({ architecture, onNodeClick }) {
   if (!architecture) {
     return (
       <div className="card">
-        <div className="card-header">
-          <h2>🔗 Architecture Graph</h2>
-        </div>
+        <div className="card-header"><h2>Architecture Graph</h2></div>
         <div className="empty-state">
-          <div className="empty-icon">🏗️</div>
+          <div className="empty-icon" style={{ fontSize: '2rem', opacity: 0.15, fontWeight: 900 }}>GRAPH</div>
           <h3>No Architecture Selected</h3>
           <p>Generate architectures from constraints to visualize the graph topology.</p>
         </div>
@@ -120,8 +107,8 @@ export default function GraphViewer({ architecture, onNodeClick }) {
   return (
     <div className="card">
       <div className="card-header">
-        <h2>🔗 {architecture.name || 'Architecture Graph'}</h2>
-        <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+        <h2>{architecture.name || 'Architecture Graph'}</h2>
+        <div style={{ display: 'flex', gap: '6px' }}>
           <span className="tag tag-blue">{architecture.nodes?.length || 0} nodes</span>
           <span className="tag tag-purple">{architecture.edges?.length || 0} edges</span>
         </div>
@@ -139,20 +126,14 @@ export default function GraphViewer({ architecture, onNodeClick }) {
           maxZoom={2}
           attributionPosition="bottom-left"
         >
-          <Background color="#1e2540" gap={20} size={1} />
+          <Background color="#f3f4f6" gap={20} size={1} />
           <Controls />
           <MiniMap
             nodeColor={(n) => NODE_COLORS[n.data?.component_type] || '#6b7280'}
-            style={{
-              backgroundColor: '#1a1f35',
-              border: '1px solid rgba(99, 115, 171, 0.2)',
-              borderRadius: '10px',
-            }}
+            style={{ backgroundColor: '#fff', border: '1px solid #e5e7eb', borderRadius: '12px' }}
           />
         </ReactFlow>
       </div>
-
-      {/* Legend */}
       <div className="graph-legend">
         {Object.entries(NODE_COLORS).map(([type, color]) => (
           <div key={type} className="legend-item">
